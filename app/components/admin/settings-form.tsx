@@ -43,6 +43,7 @@ function Field({ label, error, hint, full, children }: { label: string; error?: 
 function SettingsForm({ initial }: { initial: Settings }) {
   const update = useUpdateSettings();
   const [downloading, setDownloading] = useState(false);
+  const [cleaning, setCleaning] = useState(false);
   const {
     register,
     handleSubmit,
@@ -73,6 +74,18 @@ function SettingsForm({ initial }: { initial: Settings }) {
       toast(errorMessage(error, "Não foi possível gerar o backup"));
     } finally {
       setDownloading(false);
+    }
+  }
+
+  async function cleanupMedia() {
+    setCleaning(true);
+    try {
+      const { removed } = await adminService.cleanupMedia();
+      toast(removed ? `${removed} arquivo(s) sem uso removido(s)` : "Nenhum arquivo sem uso encontrado");
+    } catch (error) {
+      toast(errorMessage(error, "Não foi possível limpar os arquivos"));
+    } finally {
+      setCleaning(false);
     }
   }
 
@@ -118,6 +131,19 @@ function SettingsForm({ initial }: { initial: Settings }) {
         <div className="panel-body toolbar">
           <button type="button" className="btn btn-outline" onClick={downloadBackup} disabled={downloading}>
             {downloading ? "Gerando..." : "Baixar backup"}
+          </button>
+        </div>
+      </section>
+      <section className="panel">
+        <div className="panel-head">
+          <div>
+            <h2>Armazenamento de fotos e vídeos</h2>
+            <p>Ao excluir um produto ou trocar uma foto, o arquivo antigo é apagado automaticamente. Use este botão para remover alguma sobra.</p>
+          </div>
+        </div>
+        <div className="panel-body toolbar">
+          <button type="button" className="btn btn-outline" onClick={cleanupMedia} disabled={cleaning}>
+            {cleaning ? "Limpando..." : "Remover arquivos sem uso"}
           </button>
         </div>
       </section>

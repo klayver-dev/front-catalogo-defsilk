@@ -26,6 +26,7 @@ export const adminService = {
   setVisibility: (id: string, active: boolean) =>
     authRequest<Product>(`/admin/products/${encodeURIComponent(id)}/visibility`, { method: "PATCH", json: { active } }),
   deleteProduct: (id: string) => authRequest<void>(`/admin/products/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  cleanupMedia: () => authRequest<{ removed: number }>("/admin/products/media/cleanup", { method: "POST" }),
 
   categories: () => authRequest<AdminCategory[]>("/admin/categories"),
   createCategory: (name: string) => authRequest<AdminCategory>("/admin/categories", { method: "POST", json: { name } }),
