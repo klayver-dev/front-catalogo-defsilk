@@ -1,26 +1,42 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useState } from "react";
 import { useAdminCategories, useAdminProducts, useDeleteProduct, useToggleVisibility } from "@/hooks/use-admin";
 import { errorMessage } from "@/lib/api";
 import { brl, coverImage, minPrice } from "@/lib/catalog";
 import { toast } from "@/store/toast.store";
 import type { Product } from "@/types/api";
 import { IconEdit, IconPlus, IconSearch, IconTrash } from "../icons";
+import { Pagination } from "./pagination";
+import { ProductFormModal } from "./product-form";
+
+const PAGE_SIZE = 10;
 
 export function ProductsList() {
   const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
   const products = useAdminProducts();
   const categories = useAdminCategories();
   const toggle = useToggleVisibility();
   const remove = useDeleteProduct();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("");
+  const [page, setPage] = useState(1);
+
+  // Modal de cadastro/edição controlado pela URL (?novo=1 ou ?editar=<id>).
+  const editingId = params.get("editar");
+  const modalOpen = params.has("novo") || Boolean(editingId);
+  const openModal = (query: string) => router.replace(`${pathname}?${query}`, { scroll: false });
+  const closeModal = useCallback(() => router.replace(pathname, { scroll: false }), [router, pathname]);
 
   const all = products.data ?? [];
   const term = q.trim().toLowerCase();
   const list = all.filter(p => (!cat || p.categoryId === cat) && (!term || p.name.toLowerCase().includes(term)));
+  const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pages); // ex.: após excluir o último item da página
+  const pageItems = list.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   function onToggle(product: Product, active: boolean) {
     toggle.mutate(
@@ -47,7 +63,7 @@ export function ProductsList() {
           <h1>Produtos</h1>
           <p>Cadastre e organize os itens do seu catálogo.</p>
         </div>
-        <button type="button" className="btn btn-green" onClick={() => router.push("/admin/produtos/novo")}>
+        <button type="button" className="btn btn-green" onClick={() => openModal("novo=1")}>
           <IconPlus />
           Novo produto
         </button>
@@ -71,9 +87,15 @@ export function ProductsList() {
           <div className="toolbar" style={{ width: "100%" }}>
             <label className="search">
               <IconSearch />
-              <input type="search" placeholder="Buscar produto..." value={q} onChange={e => setQ(e.target.value)} />
+              <input type="search" placeholder="Buscar produto..." value={q} onChange={e => {
+                  setQ(e.target.value);
+                  setPage(1);
+                }} />
             </label>
-            <select style={{ maxWidth: 220 }} value={cat} onChange={e => setCat(e.target.value)} aria-label="Filtrar por categoria">
+            <select style={{ maxWidth: 220 }} value={cat} onChange={e => {
+                setCat(e.target.value);
+                setPage(1);
+              }} aria-label="Filtrar por categoria">
               <option value="">Todas as categorias</option>
               {categories.data?.map(c => (
                 <option key={c.id} value={c.id}>
@@ -121,7 +143,7 @@ export function ProductsList() {
                 </td>
               </tr>
             ) : list.length ? (
-              list.map(p => (
+              pageItems.map(p => (
                 <tr key={p.id}>
                   <td className="td-prod">
                     <div className="prod-cell">
@@ -156,7 +178,7 @@ export function ProductsList() {
                   </td>
                   <td className="td-actions">
                     <div className="row-actions">
-                      <button type="button" className="btn btn-outline btn-sm" onClick={() => router.push(`/admin/produtos/${p.id}`)}>
+                      <button type="button" className="btn btn-outline btn-sm" onClick={() => openModal(`editar=${p.id}`)}>
                         <IconEdit />
                         <span>Editar</span>
                       </button>
@@ -184,7 +206,17 @@ export function ProductsList() {
             )}
           </tbody>
         </table>
+        <Pagination
+          page={currentPage}
+          pageSize={PAGE_SIZE}
+          total={list.length}
+          onChange={next => {
+            setPage(next);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+        />
       </div>
+      {modalOpen ? <ProductFormModal productId={editingId} onClose={closeModal} /> : null}
     </>
   );
 }

@@ -12,8 +12,9 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Déf Silk — Catálogo",
-  icons: { icon: "/logo.jpg" },
+  title: "Defsilk Embalagens",
+  description: "Catálogo de embalagens personalizadas Defsilk",
+  icons: { icon: "/icon-192.png", apple: "/apple-icon.png" },
 };
 
 export const viewport: Viewport = {

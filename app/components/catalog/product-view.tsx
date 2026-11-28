@@ -24,7 +24,7 @@ export function ProductView() {
   const s = settings.data;
 
   useEffect(() => {
-    if (product.data && s) document.title = `${product.data.name} — ${s.storeName}`;
+    if (product.data && s) document.title = `${product.data.name} — Defsilk Embalagens`;
   }, [product.data, s]);
 
   const notFound = product.error instanceof ApiError && product.error.status === 404;

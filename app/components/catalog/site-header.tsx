@@ -62,7 +62,7 @@ export function SiteHeader({ settings, search }: { settings?: Settings; search?:
       <div className="wrap mainbar">
         <Link className="logo" href="/" aria-label={`${storeName} — início`}>
           {/* eslint-disable-next-line @next/next/no-img-element -- logo estática com o tamanho definido no CSS original */}
-          <img src="/logo.jpg" alt={storeName} />
+          <img src="/logo.png" alt={storeName} />
         </Link>
         <form className="hsearch" role="search" onSubmit={handleSubmit}>
           <input

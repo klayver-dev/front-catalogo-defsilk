@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useSessionBootstrap } from "@/hooks/use-session";
 import { useAutoHideHeader } from "@/hooks/use-ui-effects";
@@ -11,14 +11,14 @@ import { ThemeToggle, ThemeToggleLabel } from "../theme-toggle";
 
 const NAV: { href: string; label: string; short?: string; icon: typeof IconBox }[] = [
   { href: "/admin", label: "Produtos", icon: IconBox },
-  { href: "/admin/produtos/novo", label: "Novo produto", icon: IconPlus },
+  { href: "/admin?novo=1", label: "Novo produto", icon: IconPlus },
   { href: "/admin/categorias", label: "Categorias", icon: IconFolder },
   { href: "/admin/administradores", label: "Administradores", short: "Admins", icon: IconUsers },
   { href: "/admin/configuracoes", label: "Configurações", icon: IconGear },
 ];
 
-function activeHref(pathname: string) {
-  if (pathname.startsWith("/admin/produtos/novo")) return "/admin/produtos/novo";
+function activeHref(pathname: string, creating: boolean) {
+  if (creating) return "/admin?novo=1";
   if (pathname.startsWith("/admin/categorias")) return "/admin/categorias";
   if (pathname.startsWith("/admin/administradores")) return "/admin/administradores";
   if (pathname.startsWith("/admin/configuracoes")) return "/admin/configuracoes";
@@ -29,6 +29,7 @@ function activeHref(pathname: string) {
 export function AdminShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
+  const params = useSearchParams();
   const status = useSessionBootstrap();
   const mobilebarRef = useRef<HTMLDivElement>(null);
   useAutoHideHeader(mobilebarRef);
@@ -54,7 +55,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     return <div className="admin-loading">Carregando painel...</div>;
   }
 
-  const active = activeHref(pathname);
+  const active = activeHref(pathname, params.has("novo"));
   // Na barra inferior do celular os rótulos longos usam a versão curta.
   const nav = (compact: boolean) =>
     NAV.map(item => (
@@ -70,7 +71,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <aside className="admin-side">
           <div className="admin-logo">
             {/* eslint-disable-next-line @next/next/no-img-element -- logo estática */}
-            <img src="/logo.jpg" alt="Déf Silk" />
+            <img src="/logo.png" alt="Déf Silk" />
             <span>Painel</span>
           </div>
           <nav className="admin-nav">{nav(false)}</nav>
@@ -90,7 +91,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <div>
           <div className="admin-mobilebar" ref={mobilebarRef}>
             {/* eslint-disable-next-line @next/next/no-img-element -- logo estática */}
-            <img src="/logo.jpg" alt="Déf Silk" />
+            <img src="/logo.png" alt="Déf Silk" />
             <div className="right">
               <ThemeToggle />
               <a href="/" target="_blank">

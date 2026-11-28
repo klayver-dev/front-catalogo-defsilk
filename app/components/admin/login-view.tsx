@@ -49,7 +49,7 @@ export function LoginView() {
       <div className="auth-card">
         <div className="auth-brand">
           {/* eslint-disable-next-line @next/next/no-img-element -- logo estática */}
-          <img src="/logo.jpg" alt="Déf Silk" />
+          <img src="/logo.png" alt="Déf Silk" />
         </div>
         <section className="panel">
           <div className="panel-head">
@@ -58,7 +58,7 @@ export function LoginView() {
               <p>Acesso restrito ao administrador.</p>
             </div>
           </div>
-          <form className="panel-body grid gap-4" onSubmit={onSubmit} noValidate>
+          <form className="panel-body auth-form" onSubmit={onSubmit} noValidate>
             {notice && !formError ? <div className="alert alert-danger">{notice}</div> : null}
             {formError ? <div className="alert alert-danger" role="alert">{formError}</div> : null}
 
