@@ -66,3 +66,5 @@ export type ApiErrorBody = {
   code?: string;
   issues?: { path: string; message: string }[];
 };
+
+export type AdminUser = Admin & { createdAt: string };

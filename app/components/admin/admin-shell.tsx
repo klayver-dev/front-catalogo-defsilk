@@ -6,19 +6,21 @@ import { useSessionBootstrap } from "@/hooks/use-session";
 import { useAutoHideHeader } from "@/hooks/use-ui-effects";
 import { logout } from "@/lib/auth-client";
 import { toast } from "@/store/toast.store";
-import { IconBox, IconFolder, IconGear, IconLogout, IconPlus, IconStore } from "../icons";
+import { IconBox, IconFolder, IconGear, IconLogout, IconPlus, IconStore, IconUsers } from "../icons";
 import { ThemeToggle, ThemeToggleLabel } from "../theme-toggle";
 
-const NAV = [
+const NAV: { href: string; label: string; short?: string; icon: typeof IconBox }[] = [
   { href: "/admin", label: "Produtos", icon: IconBox },
   { href: "/admin/produtos/novo", label: "Novo produto", icon: IconPlus },
   { href: "/admin/categorias", label: "Categorias", icon: IconFolder },
+  { href: "/admin/administradores", label: "Administradores", short: "Admins", icon: IconUsers },
   { href: "/admin/configuracoes", label: "Configurações", icon: IconGear },
 ];
 
 function activeHref(pathname: string) {
   if (pathname.startsWith("/admin/produtos/novo")) return "/admin/produtos/novo";
   if (pathname.startsWith("/admin/categorias")) return "/admin/categorias";
+  if (pathname.startsWith("/admin/administradores")) return "/admin/administradores";
   if (pathname.startsWith("/admin/configuracoes")) return "/admin/configuracoes";
   return "/admin"; // lista e edição de produtos
 }
@@ -53,12 +55,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }
 
   const active = activeHref(pathname);
-  const nav = NAV.map(item => (
-    <button key={item.href} type="button" className={item.href === active ? "active" : ""} onClick={() => router.push(item.href)}>
-      <item.icon />
-      <span>{item.label}</span>
-    </button>
-  ));
+  // Na barra inferior do celular os rótulos longos usam a versão curta.
+  const nav = (compact: boolean) =>
+    NAV.map(item => (
+      <button key={item.href} type="button" className={item.href === active ? "active" : ""} onClick={() => router.push(item.href)}>
+        <item.icon />
+        <span>{compact ? (item.short ?? item.label) : item.label}</span>
+      </button>
+    ));
 
   return (
     <>
@@ -69,7 +73,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <img src="/logo.jpg" alt="Déf Silk" />
             <span>Painel</span>
           </div>
-          <nav className="admin-nav">{nav}</nav>
+          <nav className="admin-nav">{nav(false)}</nav>
           <div className="side-foot">
             <ThemeToggleLabel />
             <a href="/" target="_blank">
@@ -100,7 +104,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <main className="admin-main">{children}</main>
         </div>
       </div>
-      <nav className="admin-tabbar">{nav}</nav>
+      <nav className="admin-tabbar">{nav(true)}</nav>
     </>
   );
 }

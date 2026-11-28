@@ -1,5 +1,5 @@
 import { authRequest } from "@/lib/auth-client";
-import type { AdminCategory, Product, ProductPayload, Settings } from "@/types/api";
+import type { AdminCategory, AdminUser, Product, ProductPayload, Settings } from "@/types/api";
 
 export type ProductUpload = {
   payload: ProductPayload;
@@ -38,4 +38,8 @@ export const adminService = {
 
   updateSettings: (settings: Settings) => authRequest<Settings>("/admin/settings", { method: "PUT", json: settings }),
   backup: () => authRequest<unknown>("/admin/backup"),
+
+  admins: () => authRequest<AdminUser[]>("/admin/admins"),
+  createAdmin: (data: { name: string; email: string; password: string }) =>
+    authRequest<AdminUser>("/admin/admins", { method: "POST", json: data }),
 };

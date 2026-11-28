@@ -8,6 +8,7 @@ export const adminKeys = {
   products: ["admin", "products"] as const,
   product: (id: string) => ["admin", "products", id] as const,
   categories: ["admin", "categories"] as const,
+  admins: ["admin", "admins"] as const,
 };
 
 const useIsAuthenticated = () => useAuthStore(state => state.status === "authenticated");
@@ -121,5 +122,19 @@ export function useUpdateSettings() {
   return useMutation({
     mutationFn: adminService.updateSettings,
     onSuccess: (settings: Settings) => queryClient.setQueryData(catalogKeys.settings, settings),
+  });
+}
+
+/* ---------- Administradores ---------- */
+
+export function useAdmins() {
+  return useQuery({ queryKey: adminKeys.admins, queryFn: adminService.admins, enabled: useIsAuthenticated() });
+}
+
+export function useCreateAdmin() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: adminService.createAdmin,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.admins }),
   });
 }
