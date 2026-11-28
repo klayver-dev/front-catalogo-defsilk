@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { FormProvider, useForm, useWatch, type FieldErrors } from "react-hook-form";
 import {
@@ -266,4 +266,10 @@ function ProductForm({ product, categories }: { product: Product | null; categor
       </form>
     </FormProvider>
   );
+}
+
+/** Rota de edição: lê o id da URL no cliente. */
+export function EditProductRoute() {
+  const { id } = useParams<{ id: string }>();
+  return <ProductFormPage productId={id} />;
 }

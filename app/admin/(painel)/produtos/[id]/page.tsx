@@ -1,9 +1,7 @@
-"use client";
+import { EditProductRoute } from "@/app/components/admin/product-form";
 
-import { useParams } from "next/navigation";
-import { ProductFormPage } from "@/app/components/admin/product-form";
+export const instant = false;
 
 export default function EditProductPage() {
-  const { id } = useParams<{ id: string }>();
-  return <ProductFormPage productId={id} />;
+  return <EditProductRoute />;
 }
