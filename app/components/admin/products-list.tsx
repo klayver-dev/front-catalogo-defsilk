@@ -8,6 +8,7 @@ import { brl, coverImage, minPrice } from "@/lib/catalog";
 import { toast } from "@/store/toast.store";
 import type { Product } from "@/types/api";
 import { IconEdit, IconPlus, IconSearch, IconTrash } from "../icons";
+import { ConfirmDialog } from "./dialog";
 import { Pagination } from "./pagination";
 import { ProductFormModal } from "./product-form";
 
@@ -23,6 +24,8 @@ export function ProductsList() {
   const remove = useDeleteProduct();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("");
+  const [status, setStatus] = useState<"" | "on" | "off">("");
+  const [deleting, setDeleting] = useState<Product | null>(null);
   const [page, setPage] = useState(1);
 
   // Modal de cadastro/edição controlado pela URL (?novo=1 ou ?editar=<id>).
@@ -33,7 +36,12 @@ export function ProductsList() {
 
   const all = products.data ?? [];
   const term = q.trim().toLowerCase();
-  const list = all.filter(p => (!cat || p.categoryId === cat) && (!term || p.name.toLowerCase().includes(term)));
+  const list = all.filter(
+    p =>
+      (!cat || p.categoryId === cat) &&
+      (!status || p.active === (status === "on")) &&
+      (!term || `${p.name} ${p.dimension}`.toLowerCase().includes(term)),
+  );
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   const currentPage = Math.min(page, pages); // ex.: após excluir o último item da página
   const pageItems = list.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
@@ -48,10 +56,13 @@ export function ProductsList() {
     );
   }
 
-  function onDelete(product: Product) {
-    if (!confirm(`Excluir "${product.name}"? Essa ação não pode ser desfeita.`)) return;
-    remove.mutate(product.id, {
-      onSuccess: () => toast("Produto excluído"),
+  function confirmDelete() {
+    if (!deleting) return;
+    remove.mutate(deleting.id, {
+      onSuccess: () => {
+        toast("Produto excluído");
+        setDeleting(null);
+      },
       onError: error => toast(errorMessage(error, "Não foi possível excluir o produto")),
     });
   }
@@ -63,9 +74,9 @@ export function ProductsList() {
           <h1>Produtos</h1>
           <p>Cadastre e organize os itens do seu catálogo.</p>
         </div>
-        <button type="button" className="btn btn-green" onClick={() => openModal("novo=1")}>
+        <button type="button" className="btn btn-accent" onClick={() => openModal("novo=1")}>
           <IconPlus />
-          Novo produto
+          Adicionar
         </button>
       </div>
       <div className="stats">
@@ -84,7 +95,7 @@ export function ProductsList() {
       </div>
       <div className="panel">
         <div className="panel-head">
-          <div className="toolbar" style={{ width: "100%" }}>
+          <div className="filters">
             <label className="search">
               <IconSearch />
               <input type="search" placeholder="Buscar produto..." value={q} onChange={e => {
@@ -103,6 +114,23 @@ export function ProductsList() {
                 </option>
               ))}
             </select>
+            <select
+              value={status}
+              onChange={e => {
+                setStatus(e.target.value as "" | "on" | "off");
+                setPage(1);
+              }}
+              aria-label="Filtrar por visibilidade"
+            >
+              <option value="">Todos os status</option>
+              <option value="on">Visíveis</option>
+              <option value="off">Ocultos</option>
+            </select>
+            {products.data ? (
+              <span className="result-count">
+                {list.length} {list.length === 1 ? "produto" : "produtos"}
+              </span>
+            ) : null}
           </div>
         </div>
         <table className="table">
@@ -185,8 +213,7 @@ export function ProductsList() {
                       <button
                         type="button"
                         className="icon-del"
-                        onClick={() => onDelete(p)}
-                        disabled={remove.isPending && remove.variables === p.id}
+                        onClick={() => setDeleting(p)}
                         aria-label="Excluir"
                       >
                         <IconTrash />
@@ -210,6 +237,7 @@ export function ProductsList() {
           page={currentPage}
           pageSize={PAGE_SIZE}
           total={list.length}
+          label="produtos"
           onChange={next => {
             setPage(next);
             window.scrollTo({ top: 0, behavior: "smooth" });
@@ -217,6 +245,19 @@ export function ProductsList() {
         />
       </div>
       {modalOpen ? <ProductFormModal productId={editingId} onClose={closeModal} /> : null}
+      {deleting ? (
+        <ConfirmDialog
+          title="Excluir produto?"
+          message={
+            <>
+              O produto <b>{deleting.name}</b> sai do catálogo e não pode ser recuperado.
+            </>
+          }
+          pending={remove.isPending}
+          onConfirm={confirmDelete}
+          onCancel={() => setDeleting(null)}
+        />
+      ) : null}
     </>
   );
 }

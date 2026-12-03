@@ -1,44 +1,63 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { newAdminSchema, type NewAdminInput, type NewAdminOutput } from "@/app/schemas/admin.schema";
-import { useAdmins, useCreateAdmin } from "@/hooks/use-admin";
+import {
+  editAdminSchema,
+  newAdminSchema,
+  type EditAdminInput,
+  type EditAdminOutput,
+  type NewAdminInput,
+} from "@/app/schemas/admin.schema";
+import { useAdmins, useCreateAdmin, useDeleteAdmin, useUpdateAdmin } from "@/hooks/use-admin";
 import { ApiError, errorMessage } from "@/lib/api";
 import { useAuthStore } from "@/store/auth.store";
 import { toast } from "@/store/toast.store";
-import { IconPlus } from "../icons";
+import type { AdminUser } from "@/types/api";
+import { IconEdit, IconPlus, IconSearch, IconTrash } from "../icons";
+import { ConfirmDialog, FormModal, PasswordInput } from "./dialog";
+import { Pagination } from "./pagination";
 
-const EMPTY: NewAdminInput = { name: "", email: "", password: "", confirm: "" };
+const PAGE_SIZE = 10;
 
-/** Lista de administradores e cadastro de novos (sem cadastro público). */
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(part => part[0]?.toUpperCase())
+    .join("");
+
+const formatDate = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
+
+/** Administradores: lista com busca e paginação, cadastro/edição em modal e exclusão com confirmação. */
 export function AdminsManager() {
   const admins = useAdmins();
-  const create = useCreateAdmin();
+  const remove = useDeleteAdmin();
   const currentId = useAuthStore(state => state.admin?.id);
+  const [q, setQ] = useState("");
+  const [page, setPage] = useState(1);
+  const [editing, setEditing] = useState<AdminUser | "new" | null>(null);
+  const [deleting, setDeleting] = useState<AdminUser | null>(null);
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    setError,
-    formState: { errors, isSubmitting },
-  } = useForm<NewAdminInput, unknown, NewAdminOutput>({ resolver: zodResolver(newAdminSchema), defaultValues: EMPTY });
+  const all = admins.data ?? [];
+  const term = q.trim().toLowerCase();
+  const list = all.filter(a => !term || `${a.name} ${a.email}`.toLowerCase().includes(term));
+  const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pages);
+  const pageItems = list.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
-  const onSubmit = handleSubmit(async ({ name, email, password }) => {
-    try {
-      await create.mutateAsync({ name, email, password });
-      reset(EMPTY);
-      toast("Administrador cadastrado");
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 409) setError("email", { message: error.message });
-      toast(errorMessage(error, "Não foi possível cadastrar o administrador"));
-    }
-  });
-
-  const cls = (name: keyof NewAdminInput) => `input${errors[name] ? " has-error" : ""}`;
-  const err = (name: keyof NewAdminInput) =>
-    errors[name] ? <em className="field-error">{errors[name]?.message}</em> : null;
+  function confirmDelete() {
+    if (!deleting) return;
+    remove.mutate(deleting.id, {
+      onSuccess: () => {
+        toast("Administrador excluído");
+        setDeleting(null);
+      },
+      onError: error => toast(errorMessage(error, "Não foi possível excluir o administrador")),
+    });
+  }
 
   return (
     <>
@@ -47,76 +66,239 @@ export function AdminsManager() {
           <h1>Administradores</h1>
           <p>Quem pode entrar no painel e gerenciar o catálogo.</p>
         </div>
+        <button type="button" className="btn btn-accent" onClick={() => setEditing("new")}>
+          <IconPlus />
+          Adicionar
+        </button>
       </div>
 
       <div className="panel">
-        <div className="panel-body" style={{ paddingTop: 6, paddingBottom: 6 }}>
-          {admins.isPending ? (
-            Array.from({ length: 2 }, (_, i) => (
-              <div className="cat-row" key={i}>
-                <div className="skeleton" style={{ height: 42 }} />
-              </div>
-            ))
-          ) : admins.isError ? (
-            <div className="empty" style={{ margin: "12px 0" }}>
-              {errorMessage(admins.error, "Não foi possível carregar os administradores.")}
-              <br />
-              <button type="button" className="btn btn-outline btn-sm" onClick={() => void admins.refetch()}>
-                Tentar novamente
-              </button>
-            </div>
-          ) : (
-            admins.data.map(admin => (
-              <div className="cat-row" key={admin.id} style={{ gridTemplateColumns: "1fr auto" }}>
-                <div className="prod-cell">
-                  <div>
-                    <strong>{admin.name}</strong>
-                    <small>{admin.email}</small>
-                  </div>
-                </div>
-                {admin.id === currentId ? <span className="tag tag-green">Você</span> : <span />}
-              </div>
-            ))
-          )}
-        </div>
-      </div>
-
-      <form className="panel" onSubmit={onSubmit} noValidate>
         <div className="panel-head">
-          <div>
-            <h2>Novo administrador</h2>
-            <p>A pessoa entra com este e-mail e senha. Combine a senha com ela por um canal seguro.</p>
+          <div className="filters">
+            <label className="search">
+              <IconSearch />
+              <input
+                type="search"
+                placeholder="Buscar por nome ou e-mail..."
+                value={q}
+                onChange={e => {
+                  setQ(e.target.value);
+                  setPage(1);
+                }}
+              />
+            </label>
+            {admins.data ? (
+              <span className="result-count">
+                {list.length} {list.length === 1 ? "administrador" : "administradores"}
+              </span>
+            ) : null}
           </div>
         </div>
-        <div className="panel-body form-grid">
-          <label className="field">
-            <span>Nome</span>
-            <input className={cls("name")} autoComplete="off" {...register("name")} />
-            {err("name")}
-          </label>
-          <label className="field">
-            <span>E-mail</span>
-            <input className={cls("email")} type="email" inputMode="email" autoComplete="off" {...register("email")} />
-            {err("email")}
-          </label>
-          <label className="field">
-            <span>Senha</span>
-            <input className={cls("password")} type="password" autoComplete="new-password" {...register("password")} />
-            {err("password") ?? <em>Mínimo de 10 caracteres.</em>}
-          </label>
-          <label className="field">
-            <span>Confirmar senha</span>
-            <input className={cls("confirm")} type="password" autoComplete="new-password" {...register("confirm")} />
-            {err("confirm")}
-          </label>
-        </div>
-        <div className="savebar" style={{ position: "static", margin: 0, border: 0, borderTop: "1px solid var(--line)", borderRadius: "0 0 var(--radius) var(--radius)", boxShadow: "none" }}>
-          <button type="submit" className="btn btn-green" disabled={isSubmitting}>
-            <IconPlus />
-            {isSubmitting ? "Cadastrando..." : "Cadastrar administrador"}
-          </button>
-        </div>
-      </form>
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Administrador</th>
+              <th>Cadastrado em</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {admins.isPending ? (
+              Array.from({ length: 3 }, (_, i) => (
+                <tr key={i} aria-hidden="true">
+                  <td colSpan={3} className="td-prod">
+                    <div className="prod-cell">
+                      <div className="skeleton" style={{ width: 40, height: 40, borderRadius: "50%" }} />
+                      <div style={{ flex: 1, display: "grid", gap: 6 }}>
+                        <div className="skeleton" style={{ height: 14, width: "35%" }} />
+                        <div className="skeleton" style={{ height: 10, width: "25%" }} />
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            ) : admins.isError ? (
+              <tr>
+                <td colSpan={3}>
+                  <div className="empty" style={{ margin: "12px 0" }}>
+                    {errorMessage(admins.error, "Não foi possível carregar os administradores.")}
+                    <br />
+                    <button type="button" className="btn btn-outline btn-sm" onClick={() => void admins.refetch()}>
+                      Tentar novamente
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ) : pageItems.length ? (
+              pageItems.map(admin => {
+                const isMe = admin.id === currentId;
+                return (
+                  <tr key={admin.id}>
+                    <td className="td-prod">
+                      <div className="prod-cell">
+                        <span className="avatar">{initials(admin.name)}</span>
+                        <div>
+                          <strong>
+                            {admin.name} {isMe ? <span className="tag tag-accent">Você</span> : null}
+                          </strong>
+                          <small>{admin.email}</small>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="td-muted">{formatDate(admin.createdAt)}</td>
+                    <td className="td-actions">
+                      <div className="row-actions">
+                        <button type="button" className="btn btn-outline btn-sm" onClick={() => setEditing(admin)}>
+                          <IconEdit />
+                          <span>Editar</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="icon-del"
+                          onClick={() => setDeleting(admin)}
+                          disabled={isMe}
+                          title={isMe ? "Você não pode excluir a própria conta" : undefined}
+                          aria-label={`Excluir ${admin.name}`}
+                        >
+                          <IconTrash />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            ) : (
+              <tr>
+                <td colSpan={3}>
+                  <div className="empty" style={{ margin: "12px 0" }}>
+                    Nenhum administrador encontrado.
+                  </div>
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+        <Pagination page={currentPage} pageSize={PAGE_SIZE} total={list.length} onChange={setPage} label="administradores" />
+      </div>
+
+      {editing === "new" ? <NewAdminModal onClose={() => setEditing(null)} /> : null}
+      {editing && editing !== "new" ? <EditAdminModal admin={editing} onClose={() => setEditing(null)} /> : null}
+
+      {deleting ? (
+        <ConfirmDialog
+          title="Excluir administrador?"
+          message={
+            <>
+              <b>{deleting.name}</b> ({deleting.email}) perde o acesso ao painel imediatamente.
+            </>
+          }
+          pending={remove.isPending}
+          onConfirm={confirmDelete}
+          onCancel={() => setDeleting(null)}
+        />
+      ) : null}
     </>
+  );
+}
+
+type FieldsProps = {
+  register: ReturnType<typeof useForm<EditAdminInput>>["register"];
+  errors: Partial<Record<keyof EditAdminInput, { message?: string }>>;
+  editing: boolean;
+};
+
+/** Campos comuns do cadastro e da edição. */
+function AdminFields({ register, errors, editing }: FieldsProps) {
+  const cls = (name: keyof EditAdminInput) => `input${errors[name] ? " has-error" : ""}`;
+  const err = (name: keyof EditAdminInput) => (errors[name] ? <em className="field-error">{errors[name]?.message}</em> : null);
+
+  return (
+    <>
+      <label className="field">
+        <span>Nome *</span>
+        <input className={cls("name")} autoComplete="off" autoFocus {...register("name")} />
+        {err("name")}
+      </label>
+      <label className="field">
+        <span>E-mail *</span>
+        <input className={cls("email")} type="email" inputMode="email" autoComplete="off" {...register("email")} />
+        {err("email")}
+      </label>
+      <label className="field">
+        <span>{editing ? "Nova senha" : "Senha *"}</span>
+        <PasswordInput className={cls("password")} autoComplete="new-password" {...register("password")} />
+        {err("password") ?? <em>{editing ? "Deixe em branco para manter a senha atual." : "Mínimo de 10 caracteres."}</em>}
+      </label>
+      <label className="field">
+        <span>Confirmar senha{editing ? "" : " *"}</span>
+        <PasswordInput className={cls("confirm")} autoComplete="new-password" {...register("confirm")} />
+        {err("confirm")}
+      </label>
+    </>
+  );
+}
+
+function NewAdminModal({ onClose }: { onClose: () => void }) {
+  const create = useCreateAdmin();
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<NewAdminInput>({ resolver: zodResolver(newAdminSchema), defaultValues: { name: "", email: "", password: "", confirm: "" } });
+
+  const onSubmit = handleSubmit(async values => {
+    const { name, email, password } = newAdminSchema.parse(values);
+    try {
+      await create.mutateAsync({ name, email, password });
+      toast("Administrador cadastrado");
+      onClose();
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409) setError("email", { message: error.message });
+      toast(errorMessage(error, "Não foi possível cadastrar o administrador"));
+    }
+  });
+
+  return (
+    <FormModal
+      title="Novo administrador"
+      subtitle="A pessoa entra com este e-mail e senha. Combine a senha por um canal seguro."
+      onClose={onClose}
+      onSubmit={onSubmit}
+      submitLabel="Cadastrar"
+      pending={isSubmitting}
+    >
+      <AdminFields register={register} errors={errors} editing={false} />
+    </FormModal>
+  );
+}
+
+function EditAdminModal({ admin, onClose }: { admin: AdminUser; onClose: () => void }) {
+  const update = useUpdateAdmin();
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<EditAdminInput, unknown, EditAdminOutput>({
+    resolver: zodResolver(editAdminSchema),
+    defaultValues: { name: admin.name, email: admin.email, password: "", confirm: "" },
+  });
+
+  const onSubmit = handleSubmit(async ({ name, email, password }) => {
+    try {
+      await update.mutateAsync({ id: admin.id, name, email, ...(password ? { password } : {}) });
+      toast("Administrador atualizado");
+      onClose();
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409) setError("email", { message: error.message });
+      toast(errorMessage(error, "Não foi possível atualizar o administrador"));
+    }
+  });
+
+  return (
+    <FormModal title="Editar administrador" subtitle={admin.email} onClose={onClose} onSubmit={onSubmit} submitLabel="Salvar alterações" pending={isSubmitting}>
+      <AdminFields register={register} errors={errors} editing />
+    </FormModal>
   );
 }

@@ -6,6 +6,10 @@ export const categoryNameSchema = z
   .min(1, "Informe o nome da categoria")
   .max(60, "Nome muito longo (máx. 60)");
 
+export const categoryFormSchema = z.object({ name: categoryNameSchema });
+export type CategoryFormInput = z.input<typeof categoryFormSchema>;
+export type CategoryFormOutput = z.output<typeof categoryFormSchema>;
+
 export const settingsSchema = z.object({
   storeName: z.string().trim().min(1, "Informe o nome da loja").max(80),
   whatsapp: z
@@ -36,3 +40,16 @@ export const newAdminSchema = z
 
 export type NewAdminInput = z.input<typeof newAdminSchema>;
 export type NewAdminOutput = z.output<typeof newAdminSchema>;
+
+/** Edição: a senha é opcional (em branco mantém a atual). */
+export const editAdminSchema = z
+  .object({
+    name: newAdminSchema.shape.name,
+    email: newAdminSchema.shape.email,
+    password: z.union([z.literal(""), newAdminSchema.shape.password]),
+    confirm: z.string(),
+  })
+  .refine(data => data.password === data.confirm, { message: "As senhas não conferem", path: ["confirm"] });
+
+export type EditAdminInput = z.input<typeof editAdminSchema>;
+export type EditAdminOutput = z.output<typeof editAdminSchema>;

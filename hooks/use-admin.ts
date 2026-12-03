@@ -138,3 +138,19 @@ export function useCreateAdmin() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.admins }),
   });
 }
+
+export function useUpdateAdmin() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...data }: { id: string; name: string; email: string; password?: string }) => adminService.updateAdmin(id, data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.admins }),
+  });
+}
+
+export function useDeleteAdmin() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: adminService.deleteAdmin,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.admins }),
+  });
+}

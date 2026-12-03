@@ -148,7 +148,7 @@ function SettingsForm({ initial }: { initial: Settings }) {
         </div>
       </section>
       <div className="savebar">
-        <button type="submit" className="btn btn-green" disabled={isSubmitting}>
+        <button type="submit" className="btn btn-accent" disabled={isSubmitting}>
           {isSubmitting ? "Salvando..." : "Salvar configurações"}
         </button>
       </div>

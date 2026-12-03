@@ -134,7 +134,7 @@ export function ProductMediaFields({ images, onImagesChange, video, onVideoChang
                 )}
               </div>
               <div className="video-actions" style={{ marginTop: 10 }}>
-                <span className="tag tag-green">{video.kind === "url" ? "Link" : video.name || "Arquivo"}</span>
+                <span className="tag tag-accent">{video.kind === "url" ? "Link" : video.name || "Arquivo"}</span>
                 <button type="button" className="btn btn-danger btn-sm" onClick={removeVideo} disabled={disabled}>
                   <IconTrash />
                   Remover vídeo

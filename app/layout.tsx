@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
-import { themeInitScript } from "@/lib/theme";
 import { Toast } from "./components/toast";
 import { AppProviders } from "./providers/app-providers";
 import "./globals.css";
@@ -26,10 +25,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={jakarta.variable} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-      </head>
+    <html lang="pt-BR" className={jakarta.variable}>
       <body>
         <AppProviders>
           {children}

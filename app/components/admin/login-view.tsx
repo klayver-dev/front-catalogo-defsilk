@@ -10,10 +10,12 @@ import { useSessionBootstrap } from "@/hooks/use-session";
 import { errorMessage } from "@/lib/api";
 import { login } from "@/lib/auth-client";
 import { useAuthStore } from "@/store/auth.store";
+import { IconArrowUpRight, IconBox, IconBrush, IconWhatsapp } from "../icons";
+import { PasswordInput } from "./dialog";
 
 /** Só permite voltar para rotas internas do painel (evita redirecionamento aberto). */
 function safeNext(value: string | null) {
-  return value && value.startsWith("/admin") && !value.startsWith("//") ? value : "/admin";
+  return value && value.startsWith("/painel") && !value.startsWith("//") ? value : "/painel";
 }
 
 export function LoginView() {
@@ -45,20 +47,51 @@ export function LoginView() {
   const checking = status === "idle" || status === "loading" || status === "authenticated";
 
   return (
-    <div className="auth-page">
-      <div className="auth-card">
-        <div className="auth-brand">
+    <div className="auth-page theme-dark">
+      <div className="auth-shell">
+        <aside className="auth-hero">
           {/* eslint-disable-next-line @next/next/no-img-element -- logo estática */}
-          <img src="/logo.png" alt="Déf Silk" />
-        </div>
-        <section className="panel">
-          <div className="panel-head">
-            <div>
+          <img className="auth-logo" src="/logo.png" alt="Defsilk" />
+          <h1>Bem-vindo de volta.</h1>
+          <p className="auth-lead">Entre para cuidar do catálogo e manter os pedidos chegando.</p>
+          <ul className="auth-features">
+            <li>
+              <span>
+                <IconBox />
+              </span>
+              <div>
+                <strong>Gerencie o catálogo</strong>
+                <small>Produtos, categorias e preços em um só lugar.</small>
+              </div>
+            </li>
+            <li>
+              <span>
+                <IconWhatsapp />
+              </span>
+              <div>
+                <strong>Pedidos no WhatsApp</strong>
+                <small>O cliente monta o carrinho e finaliza direto com você.</small>
+              </div>
+            </li>
+            <li>
+              <span>
+                <IconBrush />
+              </span>
+              <div>
+                <strong>Sua marca em destaque</strong>
+                <small>Banners e textos do catálogo sempre atualizados.</small>
+              </div>
+            </li>
+          </ul>
+        </aside>
+
+        <section className="auth-panel">
+          <form className="auth-form" onSubmit={onSubmit} noValidate>
+            <div className="auth-title">
               <h2>Entrar no painel</h2>
               <p>Acesso restrito ao administrador.</p>
             </div>
-          </div>
-          <form className="panel-body auth-form" onSubmit={onSubmit} noValidate>
+
             {notice && !formError ? <div className="alert alert-danger">{notice}</div> : null}
             {formError ? <div className="alert alert-danger" role="alert">{formError}</div> : null}
 
@@ -69,27 +102,29 @@ export function LoginView() {
                 type="email"
                 autoComplete="username"
                 inputMode="email"
+                placeholder="voce@exemplo.com"
                 {...register("email")}
               />
               {errors.email ? <em className="field-error">{errors.email.message}</em> : null}
             </label>
             <label className="field">
               <span>Senha</span>
-              <input
+              <PasswordInput
                 className={`input${errors.password ? " has-error" : ""}`}
-                type="password"
                 autoComplete="current-password"
+                placeholder="Digite sua senha"
                 {...register("password")}
               />
               {errors.password ? <em className="field-error">{errors.password.message}</em> : null}
             </label>
 
-            <button className="btn btn-green btn-block" type="submit" disabled={isSubmitting || checking}>
+            <button className="btn auth-submit" type="submit" disabled={isSubmitting || checking}>
               {isSubmitting ? "Entrando..." : checking ? "Verificando sessão..." : "Entrar"}
+              <IconArrowUpRight />
             </button>
-            <Link href="/" className="btn btn-ghost btn-sm">
-              Voltar ao catálogo
-            </Link>
+            <p className="auth-foot">
+              Não é administrador? <Link href="/">Voltar ao catálogo</Link>
+            </p>
           </form>
         </section>
       </div>

@@ -231,7 +231,7 @@ function ProductForm({ product, categories, onClose }: FormProps) {
         <div className="modal-body">
           {!categories.length ? (
             <div className="alert alert-danger" style={{ marginBottom: 16 }}>
-              Crie uma categoria antes de cadastrar produtos. <Link href="/admin/categorias">Ir para categorias</Link>
+              Crie uma categoria antes de cadastrar produtos. <Link href="/painel/categorias">Ir para categorias</Link>
             </div>
           ) : null}
 
@@ -300,7 +300,7 @@ function ProductForm({ product, categories, onClose }: FormProps) {
           <button type="button" className="btn btn-ghost" onClick={requestClose} disabled={pending}>
             Cancelar
           </button>
-          <button type="submit" className="btn btn-green" disabled={pending || !categories.length}>
+          <button type="submit" className="btn btn-accent" disabled={pending || !categories.length}>
             {pending ? (uploading ? "Enviando arquivos..." : "Salvando...") : "Salvar produto"}
           </button>
         </div>

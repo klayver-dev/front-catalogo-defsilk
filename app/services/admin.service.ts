@@ -43,4 +43,8 @@ export const adminService = {
   admins: () => authRequest<AdminUser[]>("/admin/admins"),
   createAdmin: (data: { name: string; email: string; password: string }) =>
     authRequest<AdminUser>("/admin/admins", { method: "POST", json: data }),
+  // A API precisa expor PATCH e DELETE /admin/admins/:id para estas duas ações.
+  updateAdmin: (id: string, data: { name: string; email: string; password?: string }) =>
+    authRequest<AdminUser>(`/admin/admins/${encodeURIComponent(id)}`, { method: "PATCH", json: data }),
+  deleteAdmin: (id: string) => authRequest<void>(`/admin/admins/${encodeURIComponent(id)}`, { method: "DELETE" }),
 };

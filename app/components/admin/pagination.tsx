@@ -5,6 +5,8 @@ type Props = {
   pageSize: number;
   total: number;
   onChange: (page: number) => void;
+  /** Nome dos itens no plural, ex.: "produtos". */
+  label?: string;
 };
 
 /** Páginas visíveis: primeira, última e vizinhas da atual, com "…" entre os saltos. */
@@ -14,7 +16,7 @@ function visiblePages(page: number, pages: number): (number | "gap")[] {
   return sorted.flatMap((n, i) => (i && n - sorted[i - 1] > 1 ? (["gap", n] as const) : [n]));
 }
 
-export function Pagination({ page, pageSize, total, onChange }: Props) {
+export function Pagination({ page, pageSize, total, onChange, label = "registros" }: Props) {
   const pages = Math.ceil(total / pageSize);
   if (pages <= 1) return null;
 
@@ -24,7 +26,7 @@ export function Pagination({ page, pageSize, total, onChange }: Props) {
   return (
     <nav className="pager" aria-label="Paginação">
       <span>
-        {from}–{to} de {total} produtos
+        {from}–{to} de {total} {label}
       </span>
       <div className="pager-buttons">
         <button type="button" onClick={() => onChange(page - 1)} disabled={page === 1} aria-label="Página anterior">
