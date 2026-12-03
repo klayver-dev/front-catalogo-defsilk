@@ -6,8 +6,10 @@ import { useCategories, useProducts, useSettings } from "@/hooks/use-catalog";
 import { errorMessage } from "@/lib/api";
 import { waLink } from "@/lib/catalog";
 import { CartDrawer } from "./cart-drawer";
-import { CategoryBar, CategorySidebar, type CategoryCount } from "./category-nav";
+import { CategoryDrawerButton, CategorySidebar, type CategoryCount } from "./category-nav";
+import { HeroBanners } from "./hero-banners";
 import { ProductCard, ProductCardSkeleton } from "./product-card";
+import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 import { WhatsappFab } from "./whatsapp-fab";
 
@@ -71,27 +73,20 @@ export function CatalogView() {
         }}
       />
 
-      <section className="hero">
-        <h1>
-          <span>{s?.heroTitle ?? " "}</span>
-          <br />
-          {s?.heroHighlight ? <span className="hl">{s.heroHighlight}</span> : null}
-        </h1>
-        <p>Pedido mínimo de 100 unidades · Arte personalizada com a sua marca</p>
-      </section>
+      <HeroBanners settings={s} />
 
       <main className="container">
         <div className="catalog">
-          <CategorySidebar categories={catsWithCount} current={current} onSelect={selectCat} />
+          <CategorySidebar categories={catsWithCount} current={current} onSelect={selectCat} loading={loading} />
           <section>
-            <CategoryBar categories={catsWithCount} current={current} onSelect={selectCat} />
             <div className="section-head">
-              <h2>{title}</h2>
+              {loading && !query.trim() ? <div className="skeleton" style={{ height: 24, width: 200 }} /> : <h2>{title}</h2>}
               {!loading && !failed ? (
                 <span>
                   ({list.length} {list.length === 1 ? "produto" : "produtos"})
                 </span>
               ) : null}
+              <CategoryDrawerButton categories={catsWithCount} current={current} onSelect={selectCat} />
             </div>
             <div className="grid" id="grid">
               {loading ? (
@@ -122,17 +117,7 @@ export function CatalogView() {
           </section>
         </div>
       </main>
-
-      <footer className="footer">
-        <div className="footer-inner">
-          <span>
-            © {new Date().getFullYear()} {s?.storeName ?? "Déf Silk"} — Todos os direitos reservados
-          </span>
-          <a href={wa} target="_blank" rel="noopener">
-            Dúvidas? Fale no WhatsApp
-          </a>
-        </div>
-      </footer>
+      <SiteFooter settings={s} onSelectCategory={selectCat} />
       <WhatsappFab href={wa} />
       <CartDrawer whatsapp={s?.whatsapp} />
     </>

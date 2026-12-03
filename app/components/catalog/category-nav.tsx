@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useBodyScrollLock } from "@/hooks/use-ui-effects";
-import { IconChevronRight, IconClose, IconGrid } from "../icons";
+import { IconChevronRight, IconClose, IconMenu } from "../icons";
 
 export type CategoryCount = { id: string; name: string; n: number };
 
@@ -29,88 +29,59 @@ function CatButton({ cat, active, onSelect, withChevron = false }: { cat: Catego
 }
 
 /** Menu lateral de categorias (desktop). */
-export function CategorySidebar({ categories, current, onSelect }: Props) {
+export function CategorySidebar({ categories, current, onSelect, loading = false }: Props & { loading?: boolean }) {
   return (
     <aside className="sidebar">
       <h6>Categorias</h6>
       <ul className="cat-list">
-        {categories.map(cat => (
-          <li key={cat.id}>
-            <CatButton cat={cat} active={cat.id === current} onSelect={onSelect} />
-          </li>
-        ))}
+        {loading
+          ? Array.from({ length: 7 }, (_, i) => (
+              <li key={i} className="cat-skeleton">
+                <div className="skeleton" style={{ height: 14, width: `${55 + ((i * 17) % 35)}%` }} />
+                <div className="skeleton" style={{ height: 18, width: 26, borderRadius: 999 }} />
+              </li>
+            ))
+          : categories.map(cat => (
+              <li key={cat.id}>
+                <CatButton cat={cat} active={cat.id === current} onSelect={onSelect} />
+              </li>
+            ))}
       </ul>
     </aside>
   );
 }
 
-/** Celular: botão que abre a gaveta com todas as categorias + fila que rola com dica visual. */
-export function CategoryBar({ categories, current, onSelect }: Props) {
-  const trackRef = useRef<HTMLDivElement>(null);
-  const [atEnd, setAtEnd] = useState(false);
-  const [sheetOpen, setSheetOpen] = useState(false);
-  useBodyScrollLock(sheetOpen);
-
-  const updateFade = () => {
-    const track = trackRef.current;
-    if (track) setAtEnd(track.scrollLeft + track.clientWidth >= track.scrollWidth - 8);
-  };
-
-  useEffect(() => {
-    const track = trackRef.current;
-    if (!track) return;
-    const active = track.querySelector<HTMLElement>(".active");
-    if (active) track.scrollLeft = Math.max(0, active.offsetLeft - 8);
-    updateFade();
-    window.addEventListener("resize", updateFade);
-    return () => window.removeEventListener("resize", updateFade);
-  }, [categories, current]);
+/** Celular: botão "Categorias" ao lado do título que abre a gaveta pela esquerda. */
+export function CategoryDrawerButton({ categories, current, onSelect }: Props) {
+  const [open, setOpen] = useState(false);
+  useBodyScrollLock(open);
 
   const select = (id: string) => {
-    setSheetOpen(false);
+    setOpen(false);
     onSelect(id);
   };
 
   return (
     <>
-      <div className="catbar">
-        <button type="button" className="catbar-all" onClick={() => setSheetOpen(true)}>
-          <IconGrid />
-          Categorias
-        </button>
-        <div className={`catbar-scroll${atEnd ? " at-end" : ""}`}>
-          <div className="catbar-track" ref={trackRef} onScroll={updateFade}>
-            {categories.map(cat => (
-              <CatButton key={cat.id} cat={cat} active={cat.id === current} onSelect={select} />
-            ))}
-          </div>
-          <div className="catbar-fade">
-            <button
-              type="button"
-              aria-label="Ver mais categorias"
-              onClick={() => trackRef.current?.scrollBy({ left: trackRef.current.clientWidth * 0.7 })}
-            >
-              <IconChevronRight />
-            </button>
-          </div>
-        </div>
-      </div>
+      <button type="button" className="cat-open" onClick={() => setOpen(true)} aria-expanded={open}>
+        <IconMenu />
+        Categorias
+      </button>
 
-      <div className={`sheet-overlay${sheetOpen ? " open" : ""}`} onClick={() => setSheetOpen(false)} />
-      <div className={`sheet${sheetOpen ? " open" : ""}`} role="dialog" aria-label="Categorias" aria-hidden={!sheetOpen}>
-        <div className="sheet-grip" />
-        <div className="sheet-head">
+      <div className={`cat-overlay${open ? " open" : ""}`} onClick={() => setOpen(false)} />
+      <nav className={`cat-drawer${open ? " open" : ""}`} aria-label="Categorias" aria-hidden={!open} inert={!open}>
+        <div className="cat-drawer-head">
           <h3>Categorias</h3>
-          <button type="button" className="icon-btn" onClick={() => setSheetOpen(false)} aria-label="Fechar">
+          <button type="button" onClick={() => setOpen(false)} aria-label="Fechar">
             <IconClose />
           </button>
         </div>
-        <div className="sheet-body">
+        <div className="cat-drawer-body">
           {categories.map(cat => (
             <CatButton key={cat.id} cat={cat} active={cat.id === current} onSelect={select} withChevron />
           ))}
         </div>
-      </div>
+      </nav>
     </>
   );
 }

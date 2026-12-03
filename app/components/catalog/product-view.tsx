@@ -13,6 +13,7 @@ import { IconBack, IconCart, IconEye, IconWhatsapp } from "../icons";
 import { CartDrawer } from "./cart-drawer";
 import { ProductCard } from "./product-card";
 import { ProductGallery } from "./product-gallery";
+import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 import { WhatsappFab } from "./whatsapp-fab";
 
@@ -55,12 +56,13 @@ export function ProductView() {
         ) : (
           <div className="empty" style={{ margin: "40px 16px" }}>
             {notFound ? "Produto não encontrado." : errorMessage(product.error, "Não foi possível carregar o produto.")}{" "}
-            <Link href="/" style={{ color: "var(--green-text)", fontWeight: 700 }}>
+            <Link href="/" style={{ color: "var(--accent-text)", fontWeight: 700 }}>
               Ver catálogo
             </Link>
           </div>
         )}
       </main>
+      <SiteFooter settings={s} />
       <WhatsappFab href={s ? waLink(s.whatsapp, "Olá! Vim pelo catálogo.") : undefined} onProduct />
       <CartDrawer whatsapp={s?.whatsapp} />
     </>

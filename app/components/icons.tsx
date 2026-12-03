@@ -54,3 +54,12 @@ export const IconSun = stroke(2, <><circle cx="12" cy="12" r="4" /><path d="M12 
 export const IconMoon = stroke(2, <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />);
 export const IconLogout = stroke(2, <><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5M21 12H9" /></>);
 export const IconUsers = stroke(2, <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14a6.5 6.5 0 0 1 3.5 6" /></>);
+export const IconMinus = stroke(2.4, <path d="M5 12h14" />);
+export const IconMenu = stroke(2.2, <path d="M4 7h16M4 12h16M4 17h16" />);
+export const IconTag = stroke(2, <><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z" /><circle cx="7.5" cy="7.5" r="1.2" fill="currentColor" /></>);
+export const IconChat = stroke(2, <path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.5L3 21l2-5.4A8.5 8.5 0 1 1 21 11.5Z" />);
+export const IconTruck = stroke(2, <><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7" /><circle cx="7" cy="18" r="1.8" /><circle cx="17" cy="18" r="1.8" /></>);
+export const IconBrush = stroke(2, <><path d="M9.5 14.5 18 6a2.1 2.1 0 0 1 3 3l-8.5 8.5" /><path d="M7 15c-2 0-3 1.5-3 3.5V20h1.5C8 20 9.5 18.5 9.5 16.5 9.5 15.6 8.4 15 7 15Z" /></>);
+export const IconBadge = stroke(2, <><circle cx="12" cy="9" r="6" /><path d="m8.5 13.8-1.5 7.2 5-2.5 5 2.5-1.5-7.2" /></>);
+export const IconEyeOff = stroke(2, <><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3 3.9M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.8 9.8 0 0 0 5.4-1.6" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18" /></>);
+export const IconArrowUpRight = stroke(2.2, <path d="M7 17 17 7M8 7h9v9" />);

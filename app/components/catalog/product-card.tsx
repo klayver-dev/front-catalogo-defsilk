@@ -32,7 +32,7 @@ export function ProductCard({ product, href, compact = false, fromPrice }: CardP
         <h3>{product.name}</h3>
         <small>a partir de</small>
         <div className="price">{brl(fromPrice ?? minPrice(product))}</div>
-        <span className="btn btn-green btn-sm btn-block">Ver opções</span>
+        <span className="btn btn-accent btn-sm btn-block">Ver opções</span>
       </div>
     </>
   );

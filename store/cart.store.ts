@@ -9,12 +9,15 @@ export type CartItem = {
   price: number;
   options: string[];
   image: string;
+  /** Quantos lotes iguais (ex.: 2 × 100 un.). Itens salvos antes do contador não têm o campo. */
+  count?: number;
 };
 
 type CartState = {
   items: CartItem[];
   isOpen: boolean;
-  add: (item: Omit<CartItem, "key">) => void;
+  add: (item: Omit<CartItem, "key" | "count">) => void;
+  setCount: (key: string, count: number) => void;
   remove: (key: string) => void;
   clear: () => void;
   open: () => void;
@@ -27,7 +30,17 @@ export const useCartStore = create<CartState>()(
     set => ({
       items: [],
       isOpen: false,
-      add: item => set(state => ({ items: [...state.items, { ...item, key: crypto.randomUUID() }] })),
+      add: item =>
+        set(state => {
+          // Mesmo produto, quantidade e opções: soma um lote na linha existente.
+          const same = state.items.find(
+            i => i.productId === item.productId && i.qty === item.qty && i.options.join("|") === item.options.join("|"),
+          );
+          if (same) return { items: state.items.map(i => (i === same ? { ...i, count: itemCount(i) + 1 } : i)) };
+          return { items: [...state.items, { ...item, count: 1, key: crypto.randomUUID() }] };
+        }),
+      setCount: (key, count) =>
+        set(state => ({ items: state.items.map(i => (i.key === key ? { ...i, count: Math.max(1, Math.min(99, count)) } : i)) })),
       remove: key => set(state => ({ items: state.items.filter(item => item.key !== key) })),
       clear: () => set({ items: [] }),
       open: () => set({ isOpen: true }),
@@ -43,4 +56,6 @@ export const useCartStore = create<CartState>()(
   ),
 );
 
-export const cartTotal = (items: CartItem[]) => items.reduce((sum, item) => sum + item.price, 0);
+export const itemCount = (item: CartItem) => item.count ?? 1;
+export const itemTotal = (item: CartItem) => item.price * itemCount(item);
+export const cartTotal = (items: CartItem[]) => items.reduce((sum, item) => sum + itemTotal(item), 0);
