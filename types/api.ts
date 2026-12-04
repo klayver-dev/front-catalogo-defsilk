@@ -68,3 +68,128 @@ export type ApiErrorBody = {
 };
 
 export type AdminUser = Admin & { createdAt: string };
+
+/* ---------- Orçamentos (valores sempre em centavos; datas de calendário em YYYY-MM-DD) ---------- */
+
+export type QuoteStatus = "DRAFT" | "SENT" | "VIEWED" | "ACCEPTED" | "REJECTED" | "EXPIRED";
+export type QuoteVersionStatus = "DRAFT" | "PUBLISHED" | "SUPERSEDED";
+export type QuoteDiscountType = "FIXED" | "PERCENT";
+export type QuoteEventType =
+  | "CREATED"
+  | "UPDATED"
+  | "ITEM_ADDED"
+  | "ITEM_REMOVED"
+  | "PUBLISHED"
+  | "VIEWED"
+  | "ACCEPTED"
+  | "REJECTED"
+  | "EXPIRED"
+  | "VERSION_CREATED"
+  | "VERSION_PUBLISHED"
+  | "VERSION_DISCARDED"
+  | "DUPLICATED";
+
+export type QuoteItem = {
+  id: string;
+  productId: string | null;
+  name: string;
+  description: string;
+  unitLabel: string;
+  imageUrl: string | null;
+  quantity: number;
+  unitPriceCents: number;
+  discountCents: number;
+  totalCents: number;
+};
+
+export type QuoteTotals = { subtotalCents: number; itemsDiscountCents: number; discountCents: number; totalCents: number };
+
+/** Dados exibidos de uma versão (comum ao painel, à página pública e ao PDF). */
+export type QuoteContent = QuoteTotals & {
+  client: string;
+  title: string;
+  description: string;
+  issueDate: string;
+  validUntil: string;
+  deliveryTime: string;
+  paymentTerms: string;
+  notes: string;
+  discountType: QuoteDiscountType;
+  /** Centavos (FIXED) ou pontos-base (PERCENT: 1250 = 12,50%). */
+  discountValue: number;
+  items: Omit<QuoteItem, "id" | "productId">[];
+};
+
+export type QuoteVersion = Omit<QuoteContent, "items"> & {
+  id: string;
+  version: number;
+  status: QuoteVersionStatus;
+  publishedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  items: QuoteItem[];
+};
+
+export type QuoteSummary = {
+  id: string;
+  number: number;
+  status: QuoteStatus;
+  client: string;
+  title: string;
+  totalCents: number;
+  issueDate: string;
+  validUntil: string;
+  activeVersion: number | null;
+  draftVersion: number | null;
+  publicToken: string | null;
+  publishedAt: string | null;
+  viewCount: number;
+  firstViewedAt: string | null;
+  lastViewedAt: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type QuoteEvent = { id: string; type: QuoteEventType; description: string; version: number | null; createdAt: string };
+
+export type QuoteDetail = QuoteSummary & {
+  decisionName: string | null;
+  decisionReason: string | null;
+  /** Da mais nova para a mais antiga. */
+  versions: QuoteVersion[];
+  /** Da mais recente para a mais antiga. */
+  events: QuoteEvent[];
+};
+
+export type PublicQuote = QuoteContent & {
+  number: number;
+  version: number;
+  status: "OPEN" | "ACCEPTED" | "REJECTED" | "EXPIRED";
+  publishedAt: string | null;
+  decision: { at: string; name: string | null } | null;
+};
+
+/** Corpo de POST /admin/quotes e PUT /admin/quotes/:id/draft. Totais são calculados pela API. */
+export type QuoteDraftPayload = {
+  client: string;
+  title: string;
+  description: string;
+  issueDate: string;
+  validUntil: string;
+  deliveryTime: string;
+  paymentTerms: string;
+  notes: string;
+  discountType: QuoteDiscountType;
+  discountValue: number;
+  items: {
+    id?: string;
+    productId?: string;
+    name: string;
+    description: string;
+    unitLabel: string;
+    quantity: number;
+    unitPriceCents: number;
+    discountCents: number;
+  }[];
+};

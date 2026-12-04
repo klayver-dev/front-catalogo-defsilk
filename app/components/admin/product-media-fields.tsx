@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { ACCEPTED_IMAGE_TYPES, ACCEPTED_VIDEO_TYPES, MAX_VIDEO_BYTES } from "@/app/schemas/product-form.schema";
 import { MAX_PHOTOS, youtubeEmbed } from "@/lib/catalog";
 import { resizeImage } from "@/lib/image";
-import { toast } from "@/store/toast.store";
+import { toast } from "react-toastify";
 import { IconImage, IconTrash, IconVideo } from "../icons";
 
 export type FormImage = { kind: "existing"; id: string; url: string } | { kind: "new"; key: string; file: File; url: string };
@@ -37,8 +37,8 @@ export function ProductMediaFields({ images, onImagesChange, video, onVideoChang
     if (!files.length) return;
 
     const valid = files.filter(file => ACCEPTED_IMAGE_TYPES.includes(file.type));
-    if (valid.length < files.length) toast("Use fotos JPG, PNG ou WEBP");
-    if (valid.length > free) toast(`Máximo de ${MAX_PHOTOS} fotos — usei só ${free}`);
+    if (valid.length < files.length) toast.warning("Use fotos JPG, PNG ou WEBP");
+    if (valid.length > free) toast.warning(`Máximo de ${MAX_PHOTOS} fotos — usei só ${free}`);
 
     setProcessing(true);
     try {
@@ -49,7 +49,7 @@ export function ProductMediaFields({ images, onImagesChange, video, onVideoChang
       }
       onImagesChange([...images, ...added]);
     } catch {
-      toast("Não foi possível ler uma das fotos");
+      toast.warning("Não foi possível ler uma das fotos");
     } finally {
       setProcessing(false);
     }
@@ -69,15 +69,15 @@ export function ProductMediaFields({ images, onImagesChange, video, onVideoChang
 
   function pickVideo(file: File | undefined) {
     if (!file) return;
-    if (!ACCEPTED_VIDEO_TYPES.includes(file.type)) return toast("Use um vídeo MP4, WEBM ou MOV");
-    if (file.size > MAX_VIDEO_BYTES) return toast("Vídeo muito grande (máx. 50 MB)");
+    if (!ACCEPTED_VIDEO_TYPES.includes(file.type)) return toast.warning("Use um vídeo MP4, WEBM ou MOV");
+    if (file.size > MAX_VIDEO_BYTES) return toast.warning("Vídeo muito grande (máx. 50 MB)");
     if (video?.kind === "new") revoke(video.url);
     onVideoChange({ kind: "new", file, url: URL.createObjectURL(file), name: file.name });
   }
 
   function applyLink() {
     const url = videoUrl.trim();
-    if (!/^https:\/\//.test(url)) return toast("Cole um link começando com https://");
+    if (!/^https:\/\//.test(url)) return toast.warning("Cole um link começando com https://");
     onVideoChange({ kind: "url", url });
     setVideoUrl("");
   }

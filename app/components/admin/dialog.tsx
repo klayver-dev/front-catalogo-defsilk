@@ -63,19 +63,32 @@ type ConfirmProps = {
   /** Sem `onConfirm` o diálogo só informa (ex.: exclusão bloqueada). */
   onConfirm?: () => void;
   onCancel: () => void;
+  /** Ações que não destroem nada (ex.: publicar) usam o tom verde e outro ícone. */
+  tone?: "danger" | "accent";
+  icon?: ReactNode;
+  pendingLabel?: string;
 };
 
-/** Confirmação antes de excluir. */
-export function ConfirmDialog({ title, message, confirmLabel = "Excluir", pending = false, onConfirm, onCancel }: ConfirmProps) {
+/** Confirmação antes de excluir (ou de outra ação importante, com `tone="accent"`). */
+export function ConfirmDialog({
+  title,
+  message,
+  confirmLabel = "Excluir",
+  pending = false,
+  onConfirm,
+  onCancel,
+  tone = "danger",
+  icon,
+  pendingLabel = "Excluindo...",
+}: ConfirmProps) {
+  const accent = tone === "accent";
   useBodyScrollLock(true);
   useEscape(onCancel, !pending);
 
   return (
     <div className="modal-overlay modal-center" role="alertdialog" aria-modal="true" aria-label={title} onMouseDown={e => e.target === e.currentTarget && !pending && onCancel()}>
       <div className="modal modal-confirm">
-        <div className="confirm-icon">
-          <IconTrash />
-        </div>
+        <div className={`confirm-icon ${accent ? "bg-(--accent-soft)! text-(--accent-text)!" : ""}`}>{icon ?? <IconTrash />}</div>
         <h2>{title}</h2>
         <div className="confirm-text">{message}</div>
         <div className="confirm-actions">
@@ -83,8 +96,8 @@ export function ConfirmDialog({ title, message, confirmLabel = "Excluir", pendin
             {onConfirm ? "Cancelar" : "Entendi"}
           </button>
           {onConfirm ? (
-            <button type="button" className="btn btn-danger-solid" onClick={onConfirm} disabled={pending} autoFocus>
-              {pending ? "Excluindo..." : confirmLabel}
+            <button type="button" className={`btn ${accent ? "btn-accent" : "btn-danger-solid"}`} onClick={onConfirm} disabled={pending} autoFocus>
+              {pending ? pendingLabel : confirmLabel}
             </button>
           ) : null}
         </div>

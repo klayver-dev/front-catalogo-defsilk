@@ -10,12 +10,12 @@
   --blue-soft: #e2f4fb;
   --blue-text: #04729a;
   --wa: #25a35a;             /* verde do WhatsApp (só no botão flutuante) */
-  --black: #0d0f0e;
+  --black: #000000;
   --danger: #d64545;
   --radius: 14px;
   --radius-sm: 10px;
   --font: var(--font-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --header-bg: #0d0f0e;
+  --header-bg: #000000;
   --header-line: #1f2421;
 
   /* tema claro */
@@ -365,13 +365,6 @@ body.header-hidden .sidebar { top: 24px; }
 .btn-outline-dark:hover { border-color: var(--accent); }
 
 /* ---------- Toast ---------- */
-.toast {
-  position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); z-index: 100;
-  background: var(--strong); color: var(--on-strong); padding: 12px 18px; border-radius: 999px; font-size: 14px; font-weight: 600;
-  opacity: 0; transition: .25s; pointer-events: none; display: flex; align-items: center; gap: 8px; max-width: calc(100% - 32px);
-}
-.toast.show { opacity: 1; transform: translate(-50%, 0); }
-.toast i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
 
 /* ==========================================================
    Página de produto
@@ -905,10 +898,6 @@ body:has(.theme-dark) { background: #000; }
 .filters .result-count { margin-left: auto; font-size: 13px; color: var(--muted); white-space: nowrap; }
 .table .td-actions { width: 1%; white-space: nowrap; }
 .table .td-muted { color: var(--muted); font-size: 13px; }
-.order-btns { display: inline-flex; gap: 4px; }
-.order-btns button { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--text-2); font-size: 14px; display: grid; place-items: center; }
-.order-btns button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
-.order-btns button:disabled { opacity: .3; cursor: default; }
 .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); display: grid; place-items: center; font-weight: 800; font-size: 14px; flex: none; }
 
 /* Modais pequenos (categoria, administrador) e confirmação */
@@ -943,7 +932,7 @@ body:has(.theme-dark) { background: #000; }
 
 
 @media (max-width: 900px) {
-  .admin-tabbar { grid-template-columns: repeat(4, 1fr); }
+  .admin-tabbar { grid-template-columns: repeat(5, 1fr); }
 }
 @media (max-width: 720px) {
   .filters .search { max-width: none; flex-basis: 100%; }
@@ -954,6 +943,8 @@ body:has(.theme-dark) { background: #000; }
   .modal-overlay.modal-center { padding: 20px; align-items: center; }
   .modal.modal-confirm { height: auto; border-radius: 20px; border: 1px solid var(--line); animation: modal-in .24s ease; }
   .table td.td-muted { display: none; }
+  /* No celular a linha vira grade: a coluna de ações não pode ficar com 1% (os botões invadiam a célula ao lado) */
+  .table td.td-actions { width: auto; }
 }
 @media (max-width: 720px) {
   /* No celular o modal pequeno sobe de baixo, como uma folha */

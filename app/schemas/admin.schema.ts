@@ -33,7 +33,7 @@ export const newAdminSchema = z
   .object({
     name: z.string().trim().min(1, "Informe o nome").max(80, "Nome muito longo"),
     email: z.string().trim().toLowerCase().min(1, "Informe o e-mail").pipe(z.email("Informe um e-mail válido")),
-    password: z.string().min(10, "A senha deve ter pelo menos 10 caracteres").max(200, "Senha muito longa"),
+    password: z.string().min(6, "A senha deve ter pelo menos 6 caracteres").max(200, "Senha muito longa"),
     confirm: z.string(),
   })
   .refine(data => data.password === data.confirm, { message: "As senhas não conferem", path: ["confirm"] });

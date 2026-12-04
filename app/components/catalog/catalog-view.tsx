@@ -57,6 +57,13 @@ export function CatalogView() {
     }
   }
 
+  function goHome() {
+    setCurrent(ALL);
+    setQuery("");
+    window.history.replaceState(null, "", "/");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   const s = settings.data;
   const wa = s ? waLink(s.whatsapp, "Olá! Vim pelo catálogo e gostaria de tirar uma dúvida.") : undefined;
   const loading = products.isPending || categories.isPending;
@@ -66,6 +73,7 @@ export function CatalogView() {
     <>
       <SiteHeader
         settings={s}
+        onHome={goHome}
         search={{
           value: query,
           onChange: setQuery,

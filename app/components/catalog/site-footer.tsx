@@ -14,7 +14,7 @@ import { IconBadge, IconBrush, IconInstagram, IconTruck, IconWhatsapp } from "..
 export function SiteFooter({ settings, onSelectCategory }: { settings?: Settings; onSelectCategory?: (id: string) => void }) {
   const categories = useCategories();
   const openCart = useCartStore(state => state.open);
-  const storeName = settings?.storeName ?? "Déf Silk";
+  const storeName = settings?.storeName ?? "Defsilk";
   const wa = settings ? waLink(settings.whatsapp, "Olá! Vim pelo catálogo e gostaria de tirar uma dúvida.") : undefined;
   const cats = (categories.data ?? []).slice(0, 5);
 
@@ -107,7 +107,7 @@ export function SiteFooter({ settings, onSelectCategory }: { settings?: Settings
 
       <div className="footer-bottom">
         <div className="footer-bottom-inner">
-          <span>© {new Date().getFullYear()} Defsilk. Todos os direitos reservados.</span>
+          <span>© {new Date().getFullYear()} {storeName}. Todos os direitos reservados.</span>
         </div>
       </div>
     </footer>

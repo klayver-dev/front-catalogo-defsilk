@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
-import { Toast } from "./components/toast";
+import { Toaster } from "./components/toaster";
 import { AppProviders } from "./providers/app-providers";
 import "./globals.css";
 
@@ -29,7 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <AppProviders>
           {children}
-          <Toast />
+          <Toaster />
         </AppProviders>
       </body>
     </html>

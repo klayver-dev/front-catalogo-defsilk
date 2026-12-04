@@ -12,13 +12,16 @@ import {
   useReorderCategories,
 } from "@/hooks/use-admin";
 import { ApiError, errorMessage } from "@/lib/api";
-import { toast } from "@/store/toast.store";
+import { toast } from "react-toastify";
 import type { AdminCategory } from "@/types/api";
 import { IconEdit, IconPlus, IconSearch, IconTrash } from "../icons";
 import { ConfirmDialog, FormModal } from "./dialog";
 import { Pagination } from "./pagination";
+import { SortableTh, SortSelect, sortList, useSort } from "./sortable";
 
 const PAGE_SIZE = 10;
+
+type SortKey = "position" | "name" | "products";
 
 /** Lista de categorias com filtros, paginação, cadastro/edição em modal e exclusão com confirmação. */
 export function CategoriesManager() {
@@ -35,33 +38,47 @@ export function CategoriesManager() {
   const all = categories.data ?? [];
   const term = q.trim().toLowerCase();
   const filtering = Boolean(term || usage);
-  const list = all.filter(
-    c =>
-      (!term || c.name.toLowerCase().includes(term)) &&
-      (!usage || (usage === "with" ? c.productCount > 0 : c.productCount === 0)),
+  const { sort, setSort, toggle } = useSort<SortKey>({ key: "position", dir: "asc" });
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [overId, setOverId] = useState<string | null>(null);
+  const position = (c: AdminCategory) => all.indexOf(c);
+  const list = sortList(
+    all.filter(
+      c =>
+        (!term || c.name.toLowerCase().includes(term)) &&
+        (!usage || (usage === "with" ? c.productCount > 0 : c.productCount === 0)),
+    ),
+    sort,
+    { position, name: c => c.name, products: c => c.productCount },
   );
+  // Arrastar só faz sentido vendo a ordem real do catálogo (sem filtro, ordenado por posição crescente).
+  const canReorder = !filtering && sort.key === "position" && sort.dir === "asc" && !reorder.isPending;
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   const currentPage = Math.min(page, pages);
   const pageItems = list.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
-  /** Move na ordem geral do catálogo (desativado enquanto há filtro, para não confundir posições). */
-  function move(category: AdminCategory, delta: -1 | 1) {
+  /** Coloca a categoria na posição `to` da ordem geral do catálogo. */
+  function moveTo(id: string, to: number) {
     const ids = all.map(c => c.id);
-    const from = ids.indexOf(category.id);
-    const to = from + delta;
-    if (to < 0 || to >= ids.length) return;
-    [ids[from], ids[to]] = [ids[to], ids[from]];
-    reorder.mutate(ids, { onError: error => toast(errorMessage(error, "Não foi possível reordenar")) });
+    const from = ids.indexOf(id);
+    if (from < 0 || to < 0 || to >= ids.length || from === to) return;
+    ids.splice(to, 0, ...ids.splice(from, 1));
+    reorder.mutate(ids, { onError: error => toast.error(errorMessage(error, "Não foi possível reordenar")) });
+  }
+
+  function endDrag() {
+    setDragId(null);
+    setOverId(null);
   }
 
   function confirmDelete() {
     if (!deleting) return;
     remove.mutate(deleting.id, {
       onSuccess: () => {
-        toast("Categoria excluída");
+        toast.success("Categoria excluída");
         setDeleting(null);
       },
-      onError: error => toast(errorMessage(error, "Não foi possível excluir a categoria")),
+      onError: error => toast.error(errorMessage(error, "Não foi possível excluir a categoria")),
     });
   }
 
@@ -105,6 +122,15 @@ export function CategoriesManager() {
               <option value="with">Com produtos</option>
               <option value="without">Sem produtos</option>
             </select>
+            <SortSelect
+              sort={sort}
+              onChange={setSort}
+              options={[
+                { key: "position", label: "Ordem" },
+                { key: "name", label: "Nome" },
+                { key: "products", label: "Produtos" },
+              ]}
+            />
             {categories.data ? (
               <span className="result-count">
                 {list.length} {list.length === 1 ? "categoria" : "categorias"}
@@ -115,9 +141,9 @@ export function CategoriesManager() {
         <table className="table">
           <thead>
             <tr>
-              <th>Ordem</th>
-              <th>Nome</th>
-              <th>Produtos</th>
+              <SortableTh label="Ordem" sortKey="position" sort={sort} onSort={toggle} className="w-32" />
+              <SortableTh label="Nome" sortKey="name" sort={sort} onSort={toggle} />
+              <SortableTh label="Produtos" sortKey="products" sort={sort} onSort={toggle} />
               <th />
             </tr>
           </thead>
@@ -144,27 +170,50 @@ export function CategoriesManager() {
               </tr>
             ) : pageItems.length ? (
               pageItems.map(category => {
-                const position = all.indexOf(category);
+                const index = position(category);
                 return (
-                  <tr key={category.id}>
+                  <tr
+                    key={category.id}
+                    draggable={canReorder}
+                    onDragStart={event => {
+                      event.dataTransfer.effectAllowed = "move";
+                      setDragId(category.id);
+                    }}
+                    onDragOver={event => {
+                      if (!dragId) return;
+                      event.preventDefault();
+                      setOverId(category.id);
+                    }}
+                    onDrop={event => {
+                      event.preventDefault();
+                      if (dragId) moveTo(dragId, index);
+                      endDrag();
+                    }}
+                    onDragEnd={endDrag}
+                    className={`${dragId === category.id ? "opacity-40" : ""} ${
+                      overId === category.id && dragId !== category.id ? "[&>td]:shadow-[inset_0_2px_0_var(--accent)]" : ""
+                    }`}
+                  >
                     <td className="td-muted">
-                      <div className="order-btns">
+                      <div className="flex items-center gap-3">
                         <button
                           type="button"
-                          onClick={() => move(category, -1)}
-                          disabled={filtering || position === 0 || reorder.isPending}
-                          aria-label={`Subir ${category.name}`}
+                          disabled={!canReorder}
+                          onKeyDown={event => {
+                            if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+                              event.preventDefault();
+                              moveTo(category.id, index + (event.key === "ArrowUp" ? -1 : 1));
+                            }
+                          }}
+                          title={canReorder ? "Arraste para mudar a ordem (ou use ↑ ↓)" : "Limpe os filtros e ordene por Ordem ↑ para arrastar"}
+                          aria-label={`Mover ${category.name} (posição ${index + 1})`}
+                          className="grid size-7 place-items-center rounded-md border-0 bg-transparent text-(--muted) enabled:cursor-grab enabled:hover:bg-(--surface-2) enabled:hover:text-(--text) disabled:cursor-default disabled:opacity-30"
                         >
-                          ↑
+                          <svg viewBox="0 0 10 16" className="h-4 w-2.5" fill="currentColor" aria-hidden="true">
+                            {[2, 8, 14].flatMap(y => [<circle key={`a${y}`} cx="2" cy={y} r="1.5" />, <circle key={`b${y}`} cx="8" cy={y} r="1.5" />])}
+                          </svg>
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => move(category, 1)}
-                          disabled={filtering || position === all.length - 1 || reorder.isPending}
-                          aria-label={`Descer ${category.name}`}
-                        >
-                          ↓
-                        </button>
+                        <span className="tabular-nums">{index + 1}º</span>
                       </div>
                     </td>
                     <td className="td-prod">
@@ -254,15 +303,15 @@ function CategoryModal({ category, onClose }: { category: AdminCategory | null; 
     try {
       if (category) {
         if (name !== category.name) await rename.mutateAsync({ id: category.id, name });
-        toast("Categoria atualizada");
+        toast.success("Categoria atualizada");
       } else {
         await create.mutateAsync(name);
-        toast("Categoria criada");
+        toast.success("Categoria criada");
       }
       onClose();
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) setError("name", { message: error.message });
-      toast(errorMessage(error, "Não foi possível salvar a categoria"));
+      toast.error(errorMessage(error, "Não foi possível salvar a categoria"));
     }
   });
 

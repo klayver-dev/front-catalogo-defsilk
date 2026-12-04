@@ -8,6 +8,8 @@ export type CartItem = {
   qty: number;
   price: number;
   options: string[];
+  /** Id da opção escolhida em cada grupo (mesma ordem de `options`). Itens antigos não têm o campo. */
+  optionIds?: string[];
   image: string;
   /** Quantos lotes iguais (ex.: 2 × 100 un.). Itens salvos antes do contador não têm o campo. */
   count?: number;
@@ -20,6 +22,8 @@ type CartState = {
   setCount: (key: string, count: number) => void;
   remove: (key: string) => void;
   clear: () => void;
+  /** Substitui os itens (usado ao conferir o carrinho com o catálogo atual). */
+  replaceItems: (items: CartItem[]) => void;
   open: () => void;
   close: () => void;
 };
@@ -43,6 +47,7 @@ export const useCartStore = create<CartState>()(
         set(state => ({ items: state.items.map(i => (i.key === key ? { ...i, count: Math.max(1, Math.min(99, count)) } : i)) })),
       remove: key => set(state => ({ items: state.items.filter(item => item.key !== key) })),
       clear: () => set({ items: [] }),
+      replaceItems: items => set({ items }),
       open: () => set({ isOpen: true }),
       close: () => set({ isOpen: false }),
     }),

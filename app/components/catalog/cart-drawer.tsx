@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type MouseEvent } from "react";
+import { useCartSync } from "@/hooks/use-cart-sync";
 import { brl, waLink } from "@/lib/catalog";
 import { useBodyScrollLock } from "@/hooks/use-ui-effects";
 import { cartTotal, itemCount, itemTotal, useCartStore } from "@/store/cart.store";
-import { toast } from "@/store/toast.store";
+import { toast } from "react-toastify";
 import { IconCart, IconClose, IconMinus, IconPlus, IconTag, IconTrash, IconWhatsapp } from "../icons";
 
 /** Carrinho em gaveta lateral (visual escuro com verde); o pedido é finalizado no WhatsApp da loja. */
@@ -12,7 +13,14 @@ export function CartDrawer({ whatsapp }: { whatsapp?: string }) {
   const { items, isOpen, close, remove, clear, setCount } = useCartStore();
   const [couponInput, setCouponInput] = useState("");
   const [coupon, setCoupon] = useState("");
+  const [checking, setChecking] = useState(false);
+  const syncCart = useCartSync();
   useBodyScrollLock(isOpen);
+
+  // Ao abrir o carrinho, confere de novo com o catálogo (preço, foto, se o produto ainda existe).
+  useEffect(() => {
+    if (isOpen) void syncCart();
+  }, [isOpen, syncCart]);
 
   const total = cartTotal(items);
   const units = items.reduce((sum, item) => sum + itemCount(item), 0);
@@ -24,13 +32,23 @@ export function CartDrawer({ whatsapp }: { whatsapp?: string }) {
   const message = `Olá! Gostaria de fazer este pedido:\n\n${lines.join("\n\n")}\n\n*Total: ${brl(total)}*${coupon ? `\nCupom: *${coupon}*` : ""}`;
   const sendHref = whatsapp ? waLink(whatsapp, message) : undefined;
 
+  /** Antes de ir para o WhatsApp, garante que o pedido usa os dados atuais; se algo mudou, mostra o carrinho atualizado. */
+  async function checkout(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    if (checking) return;
+    setChecking(true);
+    const upToDate = await syncCart();
+    setChecking(false);
+    if (upToDate && sendHref) window.open(sendHref, "_blank", "noopener");
+  }
+
   function applyCoupon(event: FormEvent) {
     event.preventDefault();
     const code = couponInput.trim().toUpperCase();
     if (!code) return;
     setCoupon(code);
     setCouponInput("");
-    toast("Cupom adicionado ao pedido — a loja confirma o desconto no WhatsApp");
+    toast.info("Cupom adicionado ao pedido — a loja confirma o desconto no WhatsApp");
   }
 
   return (
@@ -129,9 +147,16 @@ export function CartDrawer({ whatsapp }: { whatsapp?: string }) {
                 <span>Total</span>
                 <strong>{brl(total)}</strong>
               </div>
-              <a className="btn btn-accent btn-block btn-checkout" href={sendHref} target="_blank" rel="noopener">
+              <a
+                className={`btn btn-accent btn-block btn-checkout ${checking ? "pointer-events-none opacity-70" : ""}`}
+                href={sendHref}
+                target="_blank"
+                rel="noopener"
+                onClick={checkout}
+                aria-busy={checking}
+              >
                 <IconWhatsapp />
-                Finalizar no WhatsApp
+                {checking ? "Conferindo o pedido..." : "Finalizar no WhatsApp"}
               </a>
             </div>
           </>

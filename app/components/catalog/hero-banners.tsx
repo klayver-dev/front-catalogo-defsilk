@@ -9,10 +9,15 @@ type Banner = { key: string; icon: ReactNode; eyebrow: string; title: ReactNode;
 
 const AUTOPLAY_MS = 6000;
 
+/** Rola até o slide `p` pela posição real dele (largura × índice pode passar do limite com larguras fracionadas). */
+function slideTo(track: HTMLDivElement | null, p: number, behavior: ScrollBehavior) {
+  const slide = track?.children[p] as HTMLElement | undefined;
+  if (track && slide) track.scrollTo({ left: slide.offsetLeft, behavior });
+}
+
 /** Banners do topo do catálogo (texto), com troca automática e arrastar no celular. */
 export function HeroBanners({ settings }: { settings?: Settings }) {
   const trackRef = useRef<HTMLDivElement>(null);
-  const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
   const wa = settings ? waLink(settings.whatsapp, "Olá! Vim pelo catálogo e quero personalizar com a minha marca.") : undefined;
@@ -57,21 +62,45 @@ export function HeroBanners({ settings }: { settings?: Settings }) {
     : [];
 
   const count = banners.length;
+  // Trilho com um clone em cada ponta: [último, 1, 2, 3, primeiro]. Ao parar num clone, pula sem animação
+  // para o slide verdadeiro, então o carrossel segue girando para sempre na mesma direção.
+  const slides = count ? [banners[count - 1], ...banners, banners[0]] : [];
+  const [pos, setPos] = useState(1);
+  const index = (pos - 1 + count) % Math.max(count, 1);
+  const settleRef = useRef<number | undefined>(undefined);
 
-  const goTo = (i: number) => {
+  const scrollToPos = (p: number, behavior: ScrollBehavior = "smooth") => slideTo(trackRef.current, p, behavior);
+  const goTo = (i: number) => scrollToPos(i + 1);
+
+  // Começa no primeiro slide verdadeiro e mantém o alinhamento ao redimensionar a tela.
+  useEffect(() => {
+    if (!count) return;
     const track = trackRef.current;
-    if (track) track.scrollTo({ left: track.clientWidth * i, behavior: "smooth" });
-  };
+    if (!track) return;
+    slideTo(track, 1, "instant");
+    const onResize = () => slideTo(track, Math.round(track.scrollLeft / track.clientWidth), "instant");
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [count]);
+
+  function handleScroll(el: HTMLDivElement) {
+    const p = Math.round(el.scrollLeft / el.clientWidth);
+    setPos(p);
+    window.clearTimeout(settleRef.current);
+    settleRef.current = window.setTimeout(() => {
+      if (p === 0) scrollToPos(count, "instant");
+      else if (p === count + 1) scrollToPos(1, "instant");
+    }, 140);
+  }
+
+  useEffect(() => () => window.clearTimeout(settleRef.current), []);
 
   // Troca automática; para enquanto o visitante interage ou se ele prefere menos movimento.
   useEffect(() => {
     if (!count || paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const id = window.setInterval(() => {
-      const track = trackRef.current;
-      if (track) track.scrollTo({ left: track.clientWidth * ((index + 1) % count), behavior: "smooth" });
-    }, AUTOPLAY_MS);
+    const id = window.setInterval(() => slideTo(trackRef.current, pos + 1, "smooth"), AUTOPLAY_MS);
     return () => window.clearInterval(id);
-  }, [count, index, paused]);
+  }, [count, pos, paused]);
 
   if (!settings) {
     return (
@@ -94,30 +123,40 @@ export function HeroBanners({ settings }: { settings?: Settings }) {
       onMouseLeave={() => setPaused(false)}
       onTouchStart={() => setPaused(true)}
     >
-      <div
-        className="hero-track"
-        ref={trackRef}
-        onScroll={event => {
-          const el = event.currentTarget;
-          setIndex(Math.round(el.scrollLeft / el.clientWidth));
-        }}
-      >
-        {banners.map((banner, i) => (
-          <div className="hero-slide" key={banner.key} aria-roledescription="slide" aria-label={`${i + 1} de ${count}`} aria-hidden={i !== index}>
-            <span className="hero-eyebrow">
-              {banner.icon}
-              {banner.eyebrow}
-            </span>
-            <h1>{banner.title}</h1>
-            <p>{banner.text}</p>
-            {banner.cta ? (
-              <a className="btn btn-accent hero-cta" href={banner.cta.href} target="_blank" rel="noopener" tabIndex={i === index ? 0 : -1}>
-                <IconWhatsapp />
-                {banner.cta.label}
-              </a>
-            ) : null}
-          </div>
-        ))}
+      <div className="hero-track" ref={trackRef} onScroll={event => handleScroll(event.currentTarget)}>
+        {slides.map((banner, s) => {
+          const i = (s - 1 + count) % count;
+          const clone = s === 0 || s === count + 1;
+          const current = s === pos;
+          return (
+            <div
+              className="hero-slide"
+              key={clone ? `${banner.key}-clone-${s}` : banner.key}
+              aria-roledescription="slide"
+              aria-label={`${i + 1} de ${count}`}
+              aria-hidden={clone || !current}
+            >
+              <span className="hero-eyebrow">
+                {banner.icon}
+                {banner.eyebrow}
+              </span>
+              <h1>{banner.title}</h1>
+              <p>{banner.text}</p>
+              {banner.cta ? (
+                <a
+                  className="btn btn-accent hero-cta"
+                  href={banner.cta.href}
+                  target="_blank"
+                  rel="noopener"
+                  tabIndex={current && !clone ? 0 : -1}
+                >
+                  <IconWhatsapp />
+                  {banner.cta.label}
+                </a>
+              ) : null}
+            </div>
+          );
+        })}
       </div>
       <div className="hero-dots">
         {banners.map((banner, i) => (

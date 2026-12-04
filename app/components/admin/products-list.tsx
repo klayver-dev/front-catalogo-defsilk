@@ -5,12 +5,13 @@ import { useCallback, useState } from "react";
 import { useAdminCategories, useAdminProducts, useDeleteProduct, useToggleVisibility } from "@/hooks/use-admin";
 import { errorMessage } from "@/lib/api";
 import { brl, coverImage, minPrice } from "@/lib/catalog";
-import { toast } from "@/store/toast.store";
+import { toast } from "react-toastify";
 import type { Product } from "@/types/api";
 import { IconEdit, IconPlus, IconSearch, IconTrash } from "../icons";
 import { ConfirmDialog } from "./dialog";
 import { Pagination } from "./pagination";
 import { ProductFormModal } from "./product-form";
+import { SortableTh, SortSelect, sortList, useSort } from "./sortable";
 
 const PAGE_SIZE = 10;
 
@@ -36,11 +37,16 @@ export function ProductsList() {
 
   const all = products.data ?? [];
   const term = q.trim().toLowerCase();
-  const list = all.filter(
-    p =>
-      (!cat || p.categoryId === cat) &&
-      (!status || p.active === (status === "on")) &&
-      (!term || `${p.name} ${p.dimension}`.toLowerCase().includes(term)),
+  const { sort, setSort, toggle: toggleSort } = useSort<"name" | "category" | "price" | "active">({ key: "name", dir: "asc" });
+  const list = sortList(
+    all.filter(
+      p =>
+        (!cat || p.categoryId === cat) &&
+        (!status || p.active === (status === "on")) &&
+        (!term || `${p.name} ${p.dimension}`.toLowerCase().includes(term)),
+    ),
+    sort,
+    { name: p => p.name, category: p => p.category.name, price: p => minPrice(p), active: p => (p.active ? 1 : 0) },
   );
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   const currentPage = Math.min(page, pages); // ex.: após excluir o último item da página
@@ -50,8 +56,8 @@ export function ProductsList() {
     toggle.mutate(
       { id: product.id, active },
       {
-        onSuccess: () => toast(active ? "Produto visível no catálogo" : "Produto oculto do catálogo"),
-        onError: error => toast(errorMessage(error, "Não foi possível alterar a visibilidade")),
+        onSuccess: () => toast.success(active ? "Produto visível no catálogo" : "Produto oculto do catálogo"),
+        onError: error => toast.error(errorMessage(error, "Não foi possível alterar a visibilidade")),
       },
     );
   }
@@ -60,10 +66,10 @@ export function ProductsList() {
     if (!deleting) return;
     remove.mutate(deleting.id, {
       onSuccess: () => {
-        toast("Produto excluído");
+        toast.success("Produto excluído");
         setDeleting(null);
       },
-      onError: error => toast(errorMessage(error, "Não foi possível excluir o produto")),
+      onError: error => toast.error(errorMessage(error, "Não foi possível excluir o produto")),
     });
   }
 
@@ -103,7 +109,7 @@ export function ProductsList() {
                   setPage(1);
                 }} />
             </label>
-            <select style={{ maxWidth: 220 }} value={cat} onChange={e => {
+            <select className="min-[721px]:max-w-[220px]" value={cat} onChange={e => {
                 setCat(e.target.value);
                 setPage(1);
               }} aria-label="Filtrar por categoria">
@@ -126,6 +132,16 @@ export function ProductsList() {
               <option value="on">Visíveis</option>
               <option value="off">Ocultos</option>
             </select>
+            <SortSelect
+              sort={sort}
+              onChange={setSort}
+              options={[
+                { key: "name", label: "Produto" },
+                { key: "category", label: "Categoria" },
+                { key: "price", label: "Preço" },
+                { key: "active", label: "Visível" },
+              ]}
+            />
             {products.data ? (
               <span className="result-count">
                 {list.length} {list.length === 1 ? "produto" : "produtos"}
@@ -136,10 +152,10 @@ export function ProductsList() {
         <table className="table">
           <thead>
             <tr>
-              <th>Produto</th>
-              <th>Categoria</th>
-              <th>A partir de</th>
-              <th>Visível</th>
+              <SortableTh label="Produto" sortKey="name" sort={sort} onSort={toggleSort} />
+              <SortableTh label="Categoria" sortKey="category" sort={sort} onSort={toggleSort} />
+              <SortableTh label="A partir de" sortKey="price" sort={sort} onSort={toggleSort} />
+              <SortableTh label="Visível" sortKey="active" sort={sort} onSort={toggleSort} />
               <th />
             </tr>
           </thead>

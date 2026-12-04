@@ -6,15 +6,20 @@ import { useForm } from "react-hook-form";
 import { adminService } from "@/app/services/admin.service";
 import { settingsSchema, type SettingsFormInput, type SettingsFormOutput } from "@/app/schemas/admin.schema";
 import { useUpdateSettings } from "@/hooks/use-admin";
-import { useSettings } from "@/hooks/use-catalog";
+import { useQuery } from "@tanstack/react-query";
+import { catalogService } from "@/app/services/catalog.service";
+import { catalogKeys } from "@/hooks/use-catalog";
 import { errorMessage } from "@/lib/api";
-import { toast } from "@/store/toast.store";
+import { toast } from "react-toastify";
 import type { Settings } from "@/types/api";
 
 export function SettingsPage() {
-  const settings = useSettings();
+  // Sempre relê do banco ao abrir a tela: o formulário nunca começa com dados antigos do cache.
+  const settings = useQuery({ queryKey: catalogKeys.settings, queryFn: catalogService.settings, staleTime: 0, refetchOnMount: "always" });
 
-  if (settings.isPending) return <div className="admin-loading">Carregando...</div>;
+  if (settings.isPending || (settings.isFetching && !settings.isFetchedAfterMount)) {
+    return <div className="admin-loading">Carregando...</div>;
+  }
   if (settings.isError) {
     return (
       <div className="empty">
@@ -55,9 +60,9 @@ function SettingsForm({ initial }: { initial: Settings }) {
     try {
       const saved = await update.mutateAsync(values);
       reset(saved);
-      toast("Configurações salvas");
+      toast.success("Configurações salvas");
     } catch (error) {
-      toast(errorMessage(error, "Não foi possível salvar as configurações"));
+      toast.error(errorMessage(error, "Não foi possível salvar as configurações"));
     }
   });
 
@@ -71,7 +76,7 @@ function SettingsForm({ initial }: { initial: Settings }) {
       link.click();
       URL.revokeObjectURL(link.href);
     } catch (error) {
-      toast(errorMessage(error, "Não foi possível gerar o backup"));
+      toast.error(errorMessage(error, "Não foi possível gerar o backup"));
     } finally {
       setDownloading(false);
     }
@@ -81,9 +86,9 @@ function SettingsForm({ initial }: { initial: Settings }) {
     setCleaning(true);
     try {
       const { removed } = await adminService.cleanupMedia();
-      toast(removed ? `${removed} arquivo(s) sem uso removido(s)` : "Nenhum arquivo sem uso encontrado");
+      toast.success(removed ? `${removed} arquivo(s) sem uso removido(s)` : "Nenhum arquivo sem uso encontrado");
     } catch (error) {
-      toast(errorMessage(error, "Não foi possível limpar os arquivos"));
+      toast.error(errorMessage(error, "Não foi possível limpar os arquivos"));
     } finally {
       setCleaning(false);
     }

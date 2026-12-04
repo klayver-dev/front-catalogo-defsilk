@@ -121,7 +121,11 @@ export function useUpdateSettings() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: adminService.updateSettings,
-    onSuccess: (settings: Settings) => queryClient.setQueryData(catalogKeys.settings, settings),
+    onSuccess: (settings: Settings) => {
+      queryClient.setQueryData(catalogKeys.settings, settings);
+      // Garante que catálogo e painel releiam do banco na próxima vez que usarem as configurações.
+      void queryClient.invalidateQueries({ queryKey: catalogKeys.settings, refetchType: "none" });
+    },
   });
 }
 

@@ -13,11 +13,12 @@ import {
 import { useAdmins, useCreateAdmin, useDeleteAdmin, useUpdateAdmin } from "@/hooks/use-admin";
 import { ApiError, errorMessage } from "@/lib/api";
 import { useAuthStore } from "@/store/auth.store";
-import { toast } from "@/store/toast.store";
+import { toast } from "react-toastify";
 import type { AdminUser } from "@/types/api";
 import { IconEdit, IconPlus, IconSearch, IconTrash } from "../icons";
 import { ConfirmDialog, FormModal, PasswordInput } from "./dialog";
 import { Pagination } from "./pagination";
+import { SortableTh, SortSelect, sortList, useSort } from "./sortable";
 
 const PAGE_SIZE = 10;
 
@@ -43,7 +44,12 @@ export function AdminsManager() {
 
   const all = admins.data ?? [];
   const term = q.trim().toLowerCase();
-  const list = all.filter(a => !term || `${a.name} ${a.email}`.toLowerCase().includes(term));
+  const { sort, setSort, toggle } = useSort<"name" | "createdAt">({ key: "name", dir: "asc" });
+  const list = sortList(
+    all.filter(a => !term || `${a.name} ${a.email}`.toLowerCase().includes(term)),
+    sort,
+    { name: a => a.name, createdAt: a => Date.parse(a.createdAt) },
+  );
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   const currentPage = Math.min(page, pages);
   const pageItems = list.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
@@ -52,10 +58,10 @@ export function AdminsManager() {
     if (!deleting) return;
     remove.mutate(deleting.id, {
       onSuccess: () => {
-        toast("Administrador excluído");
+        toast.success("Administrador excluído");
         setDeleting(null);
       },
-      onError: error => toast(errorMessage(error, "Não foi possível excluir o administrador")),
+      onError: error => toast.error(errorMessage(error, "Não foi possível excluir o administrador")),
     });
   }
 
@@ -87,6 +93,14 @@ export function AdminsManager() {
                 }}
               />
             </label>
+            <SortSelect
+              sort={sort}
+              onChange={setSort}
+              options={[
+                { key: "name", label: "Nome" },
+                { key: "createdAt", label: "Cadastro" },
+              ]}
+            />
             {admins.data ? (
               <span className="result-count">
                 {list.length} {list.length === 1 ? "administrador" : "administradores"}
@@ -97,8 +111,8 @@ export function AdminsManager() {
         <table className="table">
           <thead>
             <tr>
-              <th>Administrador</th>
-              <th>Cadastrado em</th>
+              <SortableTh label="Administrador" sortKey="name" sort={sort} onSort={toggle} />
+              <SortableTh label="Cadastrado em" sortKey="createdAt" sort={sort} onSort={toggle} />
               <th />
             </tr>
           </thead>
@@ -227,7 +241,7 @@ function AdminFields({ register, errors, editing }: FieldsProps) {
       <label className="field">
         <span>{editing ? "Nova senha" : "Senha *"}</span>
         <PasswordInput className={cls("password")} autoComplete="new-password" {...register("password")} />
-        {err("password") ?? <em>{editing ? "Deixe em branco para manter a senha atual." : "Mínimo de 10 caracteres."}</em>}
+        {err("password") ?? <em>{editing ? "Deixe em branco para manter a senha atual." : "Mínimo de 6 caracteres."}</em>}
       </label>
       <label className="field">
         <span>Confirmar senha{editing ? "" : " *"}</span>
@@ -251,11 +265,11 @@ function NewAdminModal({ onClose }: { onClose: () => void }) {
     const { name, email, password } = newAdminSchema.parse(values);
     try {
       await create.mutateAsync({ name, email, password });
-      toast("Administrador cadastrado");
+      toast.success("Administrador cadastrado");
       onClose();
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) setError("email", { message: error.message });
-      toast(errorMessage(error, "Não foi possível cadastrar o administrador"));
+      toast.error(errorMessage(error, "Não foi possível cadastrar o administrador"));
     }
   });
 
@@ -288,11 +302,11 @@ function EditAdminModal({ admin, onClose }: { admin: AdminUser; onClose: () => v
   const onSubmit = handleSubmit(async ({ name, email, password }) => {
     try {
       await update.mutateAsync({ id: admin.id, name, email, ...(password ? { password } : {}) });
-      toast("Administrador atualizado");
+      toast.success("Administrador atualizado");
       onClose();
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) setError("email", { message: error.message });
-      toast(errorMessage(error, "Não foi possível atualizar o administrador"));
+      toast.error(errorMessage(error, "Não foi possível atualizar o administrador"));
     }
   });
 

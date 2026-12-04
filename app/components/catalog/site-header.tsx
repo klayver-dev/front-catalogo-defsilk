@@ -21,7 +21,7 @@ type SearchControl = {
  * Desktop: barra de busca. Celular: só o ícone, que abre a busca em modal.
  * No catálogo a busca filtra ao digitar; nas outras páginas, enviar leva ao catálogo com ?q=.
  */
-export function SiteHeader({ settings, search }: { settings?: Settings; search?: SearchControl }) {
+export function SiteHeader({ settings, search, onHome }: { settings?: Settings; search?: SearchControl; onHome?: () => void }) {
   const ref = useRef<HTMLElement>(null);
   const router = useRouter();
   const [localQuery, setLocalQuery] = useState("");
@@ -30,7 +30,7 @@ export function SiteHeader({ settings, search }: { settings?: Settings; search?:
   const openCart = useCartStore(state => state.open);
   useAutoHideHeader(ref);
 
-  const storeName = settings?.storeName ?? "Déf Silk";
+  const storeName = settings?.storeName ?? "Defsilk";
   const wa = settings ? waLink(settings.whatsapp, "Olá! Vim pelo catálogo e gostaria de tirar uma dúvida.") : undefined;
   const query = search ? search.value : localQuery;
 
@@ -76,7 +76,17 @@ export function SiteHeader({ settings, search }: { settings?: Settings; search?:
           </div>
         </div>
         <div className="wrap mainbar">
-          <Link className="logo" href="/" aria-label={`${storeName} — início`}>
+          <Link
+            className="logo"
+            href="/"
+            aria-label={`${storeName} — início`}
+            onClick={event => {
+              // Já na home (com filtro/busca só no estado): limpa tudo e volta ao topo em vez de não fazer nada.
+              if (!onHome) return;
+              event.preventDefault();
+              onHome();
+            }}
+          >
             {/* eslint-disable-next-line @next/next/no-img-element -- logo estática com o tamanho definido no CSS original */}
             <img src="/logo.png" alt={storeName} />
           </Link>

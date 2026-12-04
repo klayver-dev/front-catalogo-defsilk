@@ -1,25 +1,27 @@
-"use client";
+'use client';
 
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, type ReactNode } from "react";
-import { useSessionBootstrap } from "@/hooks/use-session";
-import { useAutoHideHeader } from "@/hooks/use-ui-effects";
-import { logout } from "@/lib/auth-client";
-import { toast } from "@/store/toast.store";
-import { IconBox, IconFolder, IconGear, IconLogout, IconStore, IconUsers } from "../icons";
+import { useSessionBootstrap } from '@/hooks/use-session';
+import { useAutoHideHeader } from '@/hooks/use-ui-effects';
+import { logout } from '@/lib/auth-client';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { toast } from 'react-toastify';
+import { IconBox, IconFile, IconFolder, IconGear, IconLogout, IconStore, IconUsers } from '../icons';
 
 const NAV: { href: string; label: string; short?: string; icon: typeof IconBox }[] = [
-  { href: "/painel", label: "Produtos", icon: IconBox },
-  { href: "/painel/categorias", label: "Categorias", icon: IconFolder },
-  { href: "/painel/administradores", label: "Administradores", short: "Admins", icon: IconUsers },
-  { href: "/painel/configuracoes", label: "Configurações", icon: IconGear },
+  { href: '/painel', label: 'Produtos', icon: IconBox },
+  { href: '/painel/orcamentos', label: 'Orçamentos', icon: IconFile },
+  { href: '/painel/categorias', label: 'Categorias', icon: IconFolder },
+  { href: '/painel/administradores', label: 'Administradores', short: 'Admins', icon: IconUsers },
+  { href: '/painel/configuracoes', label: 'Configurações', icon: IconGear },
 ];
 
 function activeHref(pathname: string) {
-  if (pathname.startsWith("/painel/categorias")) return "/painel/categorias";
-  if (pathname.startsWith("/painel/administradores")) return "/painel/administradores";
-  if (pathname.startsWith("/painel/configuracoes")) return "/painel/configuracoes";
-  return "/painel"; // lista e edição de produtos
+  if (pathname.startsWith('/painel/orcamentos')) return '/painel/orcamentos';
+  if (pathname.startsWith('/painel/categorias')) return '/painel/categorias';
+  if (pathname.startsWith('/painel/administradores')) return '/painel/administradores';
+  if (pathname.startsWith('/painel/configuracoes')) return '/painel/configuracoes';
+  return '/painel'; // lista e edição de produtos
 }
 
 /** Layout do painel (admin.html do protótipo) + proteção de rota. */
@@ -32,7 +34,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   // A proteção real está na API; aqui só evitamos mostrar o painel sem sessão.
   useEffect(() => {
-    if (status === "unauthenticated") {
+    if (status === 'unauthenticated') {
       router.replace(`/painel/login?next=${encodeURIComponent(pathname)}`);
     }
   }, [status, router, pathname]);
@@ -40,14 +42,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
   async function handleLogout() {
     try {
       await logout();
-      toast("Você saiu do painel");
+      toast.info('Você saiu do painel');
     } catch {
-      toast("Sessão encerrada neste navegador");
+      toast.info('Sessão encerrada neste navegador');
     }
-    router.replace("/painel/login");
+    router.replace('/painel/login');
   }
 
-  if (status !== "authenticated") {
+  if (status !== 'authenticated') {
     return <div className="admin-loading theme-dark">Carregando painel...</div>;
   }
 
@@ -55,7 +57,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
   // Na barra inferior do celular os rótulos longos usam a versão curta.
   const nav = (compact: boolean) =>
     NAV.map(item => (
-      <button key={item.href} type="button" className={item.href === active ? "active" : ""} onClick={() => router.push(item.href)}>
+      <button
+        key={item.href}
+        type="button"
+        className={item.href === active ? 'active' : ''}
+        onClick={() => router.push(item.href)}
+      >
         <item.icon />
         <span>{compact ? (item.short ?? item.label) : item.label}</span>
       </button>
@@ -67,8 +74,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <aside className="admin-side">
           <div className="admin-logo">
             {/* eslint-disable-next-line @next/next/no-img-element -- logo estática */}
-            <img src="/logo.png" alt="Déf Silk" />
-            <span>Painel</span>
+            <img src="/logo.png" alt="Defsilk" />
           </div>
           <nav className="admin-nav">{nav(false)}</nav>
           <div className="side-foot">

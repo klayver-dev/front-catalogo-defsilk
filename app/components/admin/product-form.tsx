@@ -11,7 +11,7 @@ import {
 } from "@/app/schemas/product-form.schema";
 import { useAdminCategories, useAdminProduct, useSaveProduct } from "@/hooks/use-admin";
 import { ApiError, errorMessage } from "@/lib/api";
-import { toast } from "@/store/toast.store";
+import { toast } from "react-toastify";
 import type { AdminCategory, Product, ProductPayload } from "@/types/api";
 import { useBodyScrollLock } from "@/hooks/use-ui-effects";
 import { IconClose, IconEye } from "../icons";
@@ -73,7 +73,7 @@ export function ProductFormModal({ productId, onClose }: ModalProps) {
 
   useEffect(() => {
     if (notFound) {
-      toast("Produto não encontrado");
+      toast.error("Produto não encontrado");
       onClose();
     }
   }, [notFound, onClose]);
@@ -197,18 +197,18 @@ function ProductForm({ product, categories, onClose }: FormProps) {
         images: files,
         video: video?.kind === "new" ? video.file : undefined,
       });
-      toast(product ? "Produto atualizado" : "Produto cadastrado");
+      toast.success(product ? "Produto atualizado" : "Produto cadastrado");
       onClose();
     } catch (error) {
       if (error instanceof ApiError) {
         const issue = error.issues[0];
         if (issue?.path === "name") setError("name", { message: issue.message });
       }
-      toast(errorMessage(error, "Não foi possível salvar o produto"));
+      toast.error(errorMessage(error, "Não foi possível salvar o produto"));
     }
   };
 
-  const onInvalid = (errors: FieldErrors<ProductFormInput>) => toast(firstError(errors));
+  const onInvalid = (errors: FieldErrors<ProductFormInput>) => toast.warning(firstError(errors));
 
   return (
     <FormProvider {...form}>

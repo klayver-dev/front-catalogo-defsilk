@@ -63,3 +63,10 @@ export const IconBrush = stroke(2, <><path d="M9.5 14.5 18 6a2.1 2.1 0 0 1 3 3l-
 export const IconBadge = stroke(2, <><circle cx="12" cy="9" r="6" /><path d="m8.5 13.8-1.5 7.2 5-2.5 5 2.5-1.5-7.2" /></>);
 export const IconEyeOff = stroke(2, <><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3 3.9M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.8 9.8 0 0 0 5.4-1.6" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18" /></>);
 export const IconArrowUpRight = stroke(2.2, <path d="M7 17 17 7M8 7h9v9" />);
+export const IconFile = stroke(2, <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></>);
+export const IconCopy = stroke(2, <><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" /></>);
+export const IconLink = stroke(2, <><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" /><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" /></>);
+export const IconDownload = stroke(2, <path d="M12 3v12M7 10l5 5 5-5M4 21h16" />);
+export const IconShare = stroke(2, <><circle cx="18" cy="5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="19" r="2.5" /><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4" /></>);
+export const IconCheck = stroke(2.4, <path d="M20 6 9 17l-5-5" />);
+export const IconClock = stroke(2, <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>);

@@ -7,7 +7,7 @@ import { useProduct, useProducts, useSettings } from "@/hooks/use-catalog";
 import { ApiError, errorMessage } from "@/lib/api";
 import { brl, calcPrice, MAX_PHOTOS, placeholderImg, waLink } from "@/lib/catalog";
 import { useCartStore } from "@/store/cart.store";
-import { toast } from "@/store/toast.store";
+import { toast } from "react-toastify";
 import type { Product, ProductGroup } from "@/types/api";
 import { IconBack, IconCart, IconEye, IconWhatsapp } from "../icons";
 import { CartDrawer } from "./cart-drawer";
@@ -25,7 +25,7 @@ export function ProductView() {
   const s = settings.data;
 
   useEffect(() => {
-    if (product.data && s) document.title = `${product.data.name} — Defsilk Embalagens`;
+    if (product.data && s) document.title = `${product.data.name} — ${s.storeName}`;
   }, [product.data, s]);
 
   const notFound = product.error instanceof ApiError && product.error.status === 404;
@@ -112,6 +112,7 @@ function ProductDetails({ product: p, whatsapp }: { product: Product; whatsapp?:
   const selectedLabels = p.groups
     .map(g => (g.options.find(o => o.id === chosen[g.id]) ?? g.options[0])?.label)
     .filter((label): label is string => Boolean(label));
+  const selectedIds = p.groups.filter(g => g.options.length).map(g => (g.options.find(o => o.id === chosen[g.id]) ?? g.options[0]).id);
 
   const related = useMemo(
     () => (products.data ?? []).filter(x => x.categoryId === p.categoryId && x.id !== p.id).slice(0, 4),
@@ -126,8 +127,8 @@ function ProductDetails({ product: p, whatsapp }: { product: Product; whatsapp?:
     : undefined;
 
   function handleAdd() {
-    addToCart({ productId: p.id, name: p.name, qty: result.qty, price: result.price, options: selectedLabels, image: photos[0] });
-    toast("Adicionado ao carrinho");
+    addToCart({ productId: p.id, name: p.name, qty: result.qty, price: result.price, options: selectedLabels, optionIds: selectedIds, image: photos[0] });
+    toast.success("Adicionado ao carrinho");
   }
 
   return (
