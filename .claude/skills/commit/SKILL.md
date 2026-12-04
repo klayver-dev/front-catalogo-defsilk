@@ -18,7 +18,7 @@ Todo commit deste projeto segue https://www.conventionalcommits.org/en/v1.0.0/.
 ```
 
 - **descrição**: em português, no imperativo, minúscula, sem ponto final, até ~72 caracteres. Ex.: `adicionar cupom no carrinho`, não `Adicionado cupom.`
-- **escopo** (opcional): a área afetada, em minúsculas. Use os já usados no projeto: `catalogo`, `produto`, `carrinho`, `header`, `footer`, `banners`, `categorias`, `busca`, `painel`, `auth`, `mock`, `estilo`, `deps`.
+- **escopo** (opcional): a área afetada, em minúsculas. Use os já usados no projeto: `catalogo`, `produto`, `carrinho`, `header`, `footer`, `banners`, `categorias`, `busca`, `painel`, `auth`, `estilo`, `deps`.
 - **corpo** (opcional): explica o porquê, não o como. Linha em branco depois do título.
 - **quebra de compatibilidade**: `!` antes dos dois pontos (`feat(painel)!: ...`) e/ou rodapé `BREAKING CHANGE: <o que quebra>`.
 
@@ -58,7 +58,6 @@ fix(painel): voltar para a página certa depois do login
 style(footer): centralizar copyright e deixar ícones em verde
 refactor(catalogo): mover busca para modal reutilizável
 docs: documentar estrutura de pastas no readme
-chore(mock): atualizar dados simulados do catálogo
 feat(painel)!: mover rotas de /admin para /painel
 
 BREAKING CHANGE: links antigos de /admin deixam de funcionar.
