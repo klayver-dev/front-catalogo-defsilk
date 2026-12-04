@@ -15,8 +15,6 @@ cp .env.example .env.local   # NEXT_PUBLIC_API_URL=http://localhost:3333
 npm run dev                  # http://localhost:3000
 ```
 
-No `npm run dev` o catálogo usa os **dados simulados da pasta `mock/`**, porque a API bloqueia o `localhost` por CORS. Para usar a API de verdade, coloque `NEXT_PUBLIC_USE_MOCK=false` no `.env.local`. Em produção o mock nunca é usado. O painel sempre chama a API.
-
 | Comando | O que faz |
 | --- | --- |
 | `npm run dev` | Servidor de desenvolvimento |
@@ -31,19 +29,23 @@ app/                         Rotas (App Router) e tudo que é da interface
   layout.tsx                 HTML base, fonte, providers e toast
   page.tsx                   Catálogo (/?cat=<id> e /?q=<busca>)
   produto/[id]/page.tsx      Página do produto
+  orcamento/[token]/page.tsx Link público do orçamento (sem login, fora dos buscadores)
   painel/                    Painel de administração
     login/page.tsx           /painel/login
     (painel)/                Páginas protegidas (o grupo não aparece na URL)
       layout.tsx             Casca do painel + checagem de sessão
       page.tsx               /painel (produtos; ?novo=1 abre o cadastro)
+      orcamentos/            /painel/orcamentos (lista), /novo, /[id] (detalhes), /[id]/editar
       categorias/            /painel/categorias
       administradores/       /painel/administradores
       configuracoes/         /painel/configuracoes
   components/
     catalog/                 Componentes da loja (header, footer, banners, carrinho, cards...)
     admin/                   Componentes do painel (listas, formulários, modais)
+      quotes/                Orçamentos: lista, editor, seletor de produtos, detalhes
+    quote/                   Orçamento visto pelo cliente: folha (HTML), PDF (@react-pdf/renderer), página pública
     icons.tsx                Todos os ícones SVG
-    toast.tsx                Aviso flutuante
+    toaster.tsx              Container do React Toastify (avisos)
   providers/                 React Query + reidratação do carrinho
   services/                  Chamadas HTTP à API (uma função por endpoint)
   schemas/                   Validações Zod dos formulários
@@ -51,10 +53,9 @@ app/                         Rotas (App Router) e tudo que é da interface
   globals.css                Importa Tailwind (sem preflight) e o defsilk.css
 hooks/                       Hooks React: queries/mutations (use-catalog, use-admin), sessão, efeitos de UI
 lib/                         Código sem React: cliente HTTP, autenticação, regras de preço, imagem
-store/                       Estado global com Zustand (auth, carrinho, toast)
+store/                       Estado global com Zustand (auth, carrinho)
 types/                       Tipos dos contratos da API
-mock/                        Dados simulados do catálogo para o dev (JSON baixado da produção + catalog.ts)
-public/                      Arquivos estáticos (logo, ícones, fotos do mock em public/mock/)
+public/                      Arquivos estáticos (logo, ícones)
 ```
 
 ## Regras para manter a estrutura
@@ -68,14 +69,16 @@ Sempre siga estas regras ao criar ou mover código:
 5. **Formulários:** React Hook Form + schema Zod em `app/schemas/`. A mensagem de erro é definida no schema.
 6. **Estado global só em `store/`** (Zustand), e só quando mais de uma tela precisa dele. Estado de uma tela fica no próprio componente.
 7. **Regras de negócio puras** (preço, formatação, links do WhatsApp) ficam em `lib/` e não importam React.
-8. **Estilos em `app/styles/defsilk.css`**, agrupados por seção (header, catálogo, carrinho, painel...). Use as variáveis de cor (`--accent`, `--blue`, `--black`, `--text`, `--muted`, `--line`...) e nunca escreva a cor direto. Não há troca de tema: a loja é clara e tudo dentro do painel usa `.theme-dark`, que só redefine as variáveis.
+8. **Estilize com classes do Tailwind CSS** direto no JSX. Use `app/styles/defsilk.css` só para o que o Tailwind não resolve (animações com keyframes, seletores complexos, estilos já existentes agrupados por seção). Para cores use as variáveis (`bg-(--accent)`, `text-(--muted)`, `border-(--line)`...), nunca a cor direto. Variáveis disponíveis: `--accent`, `--blue`, `--black`, `--text`, `--muted`, `--line`... O `defsilk.css` fica fora das camadas do Tailwind e ganha dele em conflito: quando uma classe do Tailwind não pegar, use o `!` no fim (`hover:text-(--text)!`). Não há troca de tema: a loja é clara e tudo dentro do painel usa `.theme-dark`, que só redefine as variáveis.
 9. **Ícones** são adicionados em `app/components/icons.tsx` com os helpers `stroke`/`filled`. Não instale bibliotecas de ícones.
 10. **Carregamento usa skeleton** (classe `.skeleton`, ou `.skeleton.dark` em fundo escuro) no lugar de texto "Carregando..." sempre que o conteúdo tem forma conhecida (cards, listas, títulos).
 11. **Imagens de produto são sempre quadradas** e recortadas pelo centro (`object-fit: cover`). Não crie moldura de imagem fora desse padrão.
 12. **Animações discretas:** gavetas e modais usam transições de ~0,35–0,45 s com `cubic-bezier(.32,.72,0,1)`. Evite entradas bruscas.
-13. **Mock:** se o contrato da API mudar, atualize `types/api.ts` e o `mock/catalog.ts` juntos.
-14. **Telas de cadastro do painel** seguem o mesmo padrão (veja `products-list.tsx`, `categories-manager.tsx`, `admins-manager.tsx`): título + botão **Adicionar**; filtros acima da tabela; paginação de **10 em 10** com `Pagination`; cadastro e edição em modal (`FormModal` ou modal próprio); exclusão sempre pelo `ConfirmDialog` (nunca `confirm()` do navegador). Campos de senha usam `PasswordInput`. Cada item do menu lateral leva a uma página.
-15. **Commits** seguem Conventional Commits (veja abaixo).
+13. **Avisos (toast) com React Toastify:** `import { toast } from "react-toastify"` e use `toast.success`, `toast.error` (erros da API com `errorMessage`), `toast.warning` (validação) ou `toast.info`. O container fica no `app/layout.tsx`; não crie outro sistema de aviso.
+14. **Telas de cadastro do painel** seguem o mesmo padrão (veja `products-list.tsx`, `categories-manager.tsx`, `admins-manager.tsx`): título + botão **Adicionar**; filtros acima da tabela; paginação de **10 em 10** com `Pagination`; cadastro e edição em modal (`FormModal` ou modal próprio); exclusão sempre pelo `ConfirmDialog` (nunca `confirm()` do navegador). Campos de senha usam `PasswordInput`. Colunas ordenáveis estilo DataTables com `SortableTh` + `useSort`/`sortList` (e `SortSelect` no celular, onde a tabela não tem cabeçalho), de `sortable.tsx`. Cada item do menu lateral leva a uma página.
+15. **Carrinho sempre conferido:** o carrinho fica no navegador, então `useCartSync` (usado no `CartDrawer`) confere com a API ao carregar, ao voltar para a aba, ao abrir o carrinho e antes de enviar ao WhatsApp. Produto excluído/oculto, quantidade ou opção que sumiu tira o item; preço diferente atualiza e avisa. A regra fica em `lib/cart-sync.ts`. Se mudar preço/opções do produto, mantenha essa conferência.
+16. **Orçamentos:** valores sempre em **centavos** (desconto percentual em pontos-base: 1250 = 12,50%). A conta em `lib/quote.ts` só mostra o valor ao vivo; quem calcula e valida é a API. Versão publicada não muda: alterações viram uma nova versão no mesmo link. Cada item guarda nome, descrição, foto e preço (snapshot), então mudar o catálogo não altera orçamentos. O PDF é gerado no navegador com `QuotePdf` a partir da versão, nunca dos preços atuais. Evite a classe `grid` do Tailwind: o `defsilk.css` tem uma classe `.grid` (grade de cards) que ganha dela; use `[display:grid]`. O mesmo vale para `hidden` (lá é `!important`): use `max-md:hidden` e afins.
+17. **Commits** seguem Conventional Commits (veja abaixo).
 
 ## Autenticação do painel
 
