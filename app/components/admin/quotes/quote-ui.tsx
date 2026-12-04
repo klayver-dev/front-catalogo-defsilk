@@ -2,8 +2,25 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "react-toastify";
-import { STATUS, publicQuoteUrl } from "@/lib/quote";
+import { STATUS, formatQuoteNumber, publicQuoteUrl } from "@/lib/quote";
 import type { QuoteStatus } from "@/types/api";
+
+/** Texto da confirmação de exclusão; avisa quando o cliente já tem o link. */
+export function DeleteQuoteMessage({ number, client, published }: { number: number; client?: string; published: boolean }) {
+  return (
+    <>
+      O orçamento <b>{formatQuoteNumber(number)}</b>
+      {client ? (
+        <>
+          {" "}
+          de <b>{client}</b>
+        </>
+      ) : null}{" "}
+      será apagado definitivamente, com todas as versões e o histórico.
+      {published ? " O link enviado ao cliente deixa de funcionar." : ""}
+    </>
+  );
+}
 
 export function StatusBadge({ status }: { status: QuoteStatus }) {
   const { label, tone } = STATUS[status];

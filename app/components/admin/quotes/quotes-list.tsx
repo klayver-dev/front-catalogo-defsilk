@@ -15,14 +15,10 @@ import { buildQuotePdf, downloadBlob, pdfFileName } from "../../quote/pdf";
 import { ConfirmDialog } from "../dialog";
 import { Pagination } from "../pagination";
 import { SortableTh, SortSelect, sortList, useSort } from "../sortable";
-import { RowMenu, StatusBadge, copyQuoteLink } from "./quote-ui";
+import { DeleteQuoteMessage, RowMenu, StatusBadge, copyQuoteLink } from "./quote-ui";
 
 const PAGE_SIZE = 10;
 type SortKey = "createdAt" | "number" | "client" | "total" | "validUntil" | "status" | "lastViewedAt";
-
-/** Nunca publicado = pode excluir (os publicados ficam para preservar o histórico). */
-export const canDeleteQuote = (quote: Pick<QuoteSummary, "publicToken" | "activeVersion">) =>
-  !quote.publicToken && quote.activeVersion === null;
 
 export function QuotesList() {
   const router = useRouter();
@@ -339,10 +335,9 @@ export function QuotesList() {
                               onClick: () => void onPdf(quote),
                             },
                             {
-                              label: "Excluir rascunho",
+                              label: "Excluir",
                               icon: <IconTrash />,
                               danger: true,
-                              hidden: !canDeleteQuote(quote),
                               onClick: () => setDeleting(quote),
                             },
                           ]}
@@ -388,13 +383,10 @@ export function QuotesList() {
 
       {deleting ? (
         <ConfirmDialog
-          title="Excluir rascunho?"
-          message={
-            <>
-              O orçamento <b>{formatQuoteNumber(deleting.number)}</b> de <b>{deleting.client}</b> nunca foi publicado e será apagado
-              definitivamente.
-            </>
-          }
+          title="Excluir orçamento?"
+          message={<DeleteQuoteMessage number={deleting.number} client={deleting.client} published={Boolean(deleting.publicToken)} />}
+          confirmLabel="Excluir"
+          pendingLabel="Excluindo..."
           pending={remove.isPending}
           onConfirm={confirmDelete}
           onCancel={() => setDeleting(null)}

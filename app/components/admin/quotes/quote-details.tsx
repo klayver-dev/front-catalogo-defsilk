@@ -12,8 +12,7 @@ import { IconArrowUpRight, IconBack, IconCopy, IconEdit, IconLink, IconPlus, Ico
 import { PdfActions } from "../../quote/pdf-actions";
 import { QuoteDocument } from "../../quote/quote-document";
 import { ConfirmDialog } from "../dialog";
-import { canDeleteQuote } from "./quotes-list";
-import { RowMenu, StatusBadge, copyQuoteLink } from "./quote-ui";
+import { DeleteQuoteMessage, RowMenu, StatusBadge, copyQuoteLink } from "./quote-ui";
 
 const EVENT: Record<QuoteEventType, { label: string; dot: string }> = {
   CREATED: { label: "Criado", dot: "bg-[#8a8a8a]" },
@@ -242,7 +241,7 @@ export function QuoteDetails({ quoteId }: { quoteId: string }) {
             items={[
               { label: duplicate.isPending ? "Duplicando..." : "Duplicar", icon: <IconCopy />, onClick: onDuplicate },
               { label: "Descartar rascunho", icon: <IconTrash />, danger: true, hidden: !(draft && active), onClick: () => setPending("discard") },
-              { label: "Excluir orçamento", icon: <IconTrash />, danger: true, hidden: !canDeleteQuote(data), onClick: () => setPending("delete") },
+              { label: "Excluir orçamento", icon: <IconTrash />, danger: true, onClick: () => setPending("delete") },
             ]}
           />
         </div>
@@ -352,9 +351,7 @@ export function QuoteDetails({ quoteId }: { quoteId: string }) {
                 O rascunho da versão <b>{draft?.version}</b> será apagado. O cliente continua vendo a versão {active?.version}.
               </>
             ) : (
-              <>
-                O orçamento <b>{number}</b> nunca foi publicado e será apagado definitivamente.
-              </>
+              <DeleteQuoteMessage number={data.number} published={Boolean(data.publicToken)} />
             )
           }
           confirmLabel={pending === "discard" ? "Descartar" : "Excluir"}
