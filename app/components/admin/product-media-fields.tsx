@@ -6,8 +6,9 @@ import { MAX_PHOTOS, youtubeEmbed } from "@/lib/catalog";
 import { resizeImage } from "@/lib/image";
 import { toast } from "react-toastify";
 import { IconImage, IconTrash, IconVideo } from "../icons";
+import { WithHelp } from "../help";
 
-export type FormImage = { kind: "existing"; id: string; url: string } | { kind: "new"; key: string; file: File; url: string };
+export type FormImage = ({ kind: "existing"; id: string; url: string } | { kind: "new"; key: string; file: File; url: string }) & { alt: string };
 
 export type FormVideo =
   | { kind: "url"; url: string }
@@ -45,7 +46,7 @@ export function ProductMediaFields({ images, onImagesChange, video, onVideoChang
       const added: FormImage[] = [];
       for (const file of valid.slice(0, free)) {
         const resized = await resizeImage(file);
-        added.push({ kind: "new", key: crypto.randomUUID(), file: resized, url: URL.createObjectURL(resized) });
+        added.push({ kind: "new", key: crypto.randomUUID(), file: resized, url: URL.createObjectURL(resized), alt: "" });
       }
       onImagesChange([...images, ...added]);
     } catch {
@@ -117,6 +118,32 @@ export function ProductMediaFields({ images, onImagesChange, video, onVideoChang
             </button>
           ) : null}
         </div>
+
+        {images.length ? (
+          <div className="alt-list">
+            <div className="field">
+              <span>
+                <WithHelp k="product.alt">Descrição das fotos</WithHelp>{" "}
+                <em style={{ fontStyle: "normal", color: "var(--muted)", fontWeight: 500 }}>(texto alternativo — ajuda no Google Imagens)</em>
+              </span>
+            </div>
+            {images.map((image, i) => (
+              <label key={image.kind === "new" ? image.key : image.id} className="alt-row">
+                {/* eslint-disable-next-line @next/next/no-img-element -- miniatura */}
+                <img src={image.url} alt="" />
+                <input
+                  className="input"
+                  maxLength={125}
+                  placeholder={i === 0 ? "Ex.: Sacola kraft com logo verde impresso" : "Descreva o que aparece na foto"}
+                  value={image.alt}
+                  disabled={disabled}
+                  onChange={event => onImagesChange(images.map((item, index) => (index === i ? { ...item, alt: event.target.value } : item)))}
+                  aria-label={`Descrição da foto ${i + 1}`}
+                />
+              </label>
+            ))}
+          </div>
+        ) : null}
 
         <div className="video-box">
           <div className="field">

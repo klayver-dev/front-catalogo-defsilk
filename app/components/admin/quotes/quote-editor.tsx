@@ -1,5 +1,6 @@
 "use client";
 
+import { WithHelp } from "../../help";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
@@ -438,7 +439,9 @@ function EditorForm({ quote, draft }: FormProps) {
                 {fieldError("issueDate")}
               </label>
               <label className="field">
-                <span>Válido até *</span>
+                <span>
+                  <WithHelp k="quote.validUntil">Válido até *</WithHelp>
+                </span>
                 <input
                   type="date"
                   className={`input ${invalid("validUntil")}`}
@@ -614,7 +617,9 @@ function EditorForm({ quote, draft }: FormProps) {
                 <span>{totals.itemsDiscountCents ? `−${centsToBrl(totals.itemsDiscountCents)}` : centsToBrl(0)}</span>
               </div>
               <div className="field">
-                <span>Desconto geral</span>
+                <span>
+                  <WithHelp k="quote.discount">Desconto geral</WithHelp>
+                </span>
                 <div className="[display:grid] grid-cols-[96px_1fr] gap-2">
                   <select
                     value={fields.discountType}

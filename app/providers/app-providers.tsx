@@ -1,7 +1,8 @@
 "use client";
 
 import { QueryClientProvider } from "@tanstack/react-query";
-import { useEffect, type ReactNode } from "react";
+import { Suspense, useEffect, type ReactNode } from "react";
+import { SiteTracker } from "@/app/components/site-tracker";
 import { getQueryClient } from "@/lib/query-client";
 import { useCartStore } from "@/store/cart.store";
 
@@ -13,5 +14,13 @@ export function AppProviders({ children }: { children: ReactNode }) {
     void useCartStore.persist.rehydrate();
   }, []);
 
-  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+  return (
+    <QueryClientProvider client={queryClient}>
+      {children}
+      {/* useSearchParams exige Suspense com Cache Components. */}
+      <Suspense fallback={null}>
+        <SiteTracker />
+      </Suspense>
+    </QueryClientProvider>
+  );
 }

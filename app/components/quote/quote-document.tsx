@@ -130,9 +130,16 @@ export function QuoteDocument({ content, number, version, banner }: Props) {
               <span className="text-[#d64545]">−{centsToBrl(content.discountCents)}</span>
             </div>
           ) : null}
-          <div className="mt-2 flex items-center justify-between gap-4 rounded-[14px] bg-black px-4 py-3 text-white">
-            <span className="text-[13px] font-bold uppercase tracking-[.1em]">Total</span>
-            <span className="text-[24px] font-extrabold text-[#7cc39a]">{centsToBrl(content.totalCents)}</span>
+          <div className="mt-2 flex items-end justify-between gap-4 border-t-2 border-[#171a18] pt-3">
+            <span className="[display:grid] gap-0.5">
+              <span className="text-[14px] font-bold text-[#171a18]">Total</span>
+              {content.discountCents || hasItemDiscount ? (
+                <span className="text-[12px] font-semibold text-[#3f7d58]">
+                  Você economiza {centsToBrl(content.discountCents + content.itemsDiscountCents)}
+                </span>
+              ) : null}
+            </span>
+            <span className="text-[26px] font-extrabold leading-none tracking-[-.01em] text-[#171a18] tabular-nums">{centsToBrl(content.totalCents)}</span>
           </div>
         </section>
 

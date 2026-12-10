@@ -3,15 +3,19 @@ import { adminService, type ProductUpload } from "@/app/services/admin.service";
 import { useAuthStore } from "@/store/auth.store";
 import type { AdminCategory, Product, Settings } from "@/types/api";
 import { catalogKeys } from "./use-catalog";
+import { catalogService } from "@/app/services/catalog.service";
 
 export const adminKeys = {
   products: ["admin", "products"] as const,
   product: (id: string) => ["admin", "products", id] as const,
   categories: ["admin", "categories"] as const,
   admins: ["admin", "admins"] as const,
+  analytics: (days: number) => ["admin", "analytics", days] as const,
+  interestedVisitors: (params: { days: number; page: number; pageSize: number; temperature?: string }) => ["admin", "analytics", "visitors", params] as const,
+  quoteJourney: (id: string) => ["admin", "analytics", "quote", id] as const,
 };
 
-const useIsAuthenticated = () => useAuthStore(state => state.status === "authenticated");
+export const useIsAuthenticated = () => useAuthStore(state => state.status === "authenticated");
 
 /** Após qualquer alteração, o catálogo público também precisa refletir os dados novos. */
 function useInvalidateCatalog() {
@@ -129,6 +133,36 @@ export function useUpdateSettings() {
   });
 }
 
+/** Salva uma parte das configurações juntando com o que está no banco (nada é apagado por engano). */
+export function useSaveSettingsPart() {
+  const update = useUpdateSettings();
+  const queryClient = useQueryClient();
+  const savePart = async (part: Partial<Settings>) => {
+    const fresh = await queryClient.fetchQuery({ queryKey: catalogKeys.settings, queryFn: catalogService.settings, staleTime: 0 });
+    return update.mutateAsync({ ...fresh, ...part });
+  };
+  return { savePart, isPending: update.isPending };
+}
+
+/* ---------- Marketing / SEO ---------- */
+
+export function useSeoDiagnostics() {
+  return useQuery({ queryKey: ["admin", "seo", "diagnostics"], queryFn: adminService.seoDiagnostics, enabled: useIsAuthenticated() });
+}
+
+export function useRedirects() {
+  return useQuery({ queryKey: ["admin", "redirects"], queryFn: adminService.redirects, enabled: useIsAuthenticated() });
+}
+
+export function useRedirectMutations() {
+  const queryClient = useQueryClient();
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: ["admin", "redirects"] });
+  return {
+    create: useMutation({ mutationFn: adminService.createRedirect, onSuccess: refresh }),
+    remove: useMutation({ mutationFn: adminService.deleteRedirect, onSuccess: refresh }),
+  };
+}
+
 /* ---------- Administradores ---------- */
 
 export function useAdmins() {
@@ -157,4 +191,32 @@ export function useDeleteAdmin() {
     mutationFn: adminService.deleteAdmin,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.admins }),
   });
+}
+
+/* ---------- Análises ---------- */
+
+export function useAnalytics(days: number) {
+  return useQuery({
+    queryKey: adminKeys.analytics(days),
+    queryFn: () => adminService.analytics(days),
+    enabled: useIsAuthenticated(),
+    // Mantém o período anterior na tela enquanto o novo carrega (sem piscar).
+    placeholderData: previous => previous,
+    refetchInterval: 60_000,
+  });
+}
+
+/** Clientes interessados, paginado no servidor (aguenta milhares de visitantes). */
+export function useInterestedVisitors(params: { days: number; page: number; pageSize: number; temperature?: string }) {
+  return useQuery({
+    queryKey: adminKeys.interestedVisitors(params),
+    queryFn: () => adminService.interestedVisitors(params),
+    enabled: useIsAuthenticated(),
+    placeholderData: previous => previous,
+    refetchInterval: 60_000,
+  });
+}
+
+export function useQuoteJourney(quoteId: string) {
+  return useQuery({ queryKey: adminKeys.quoteJourney(quoteId), queryFn: () => adminService.quoteJourney(quoteId), enabled: useIsAuthenticated() });
 }

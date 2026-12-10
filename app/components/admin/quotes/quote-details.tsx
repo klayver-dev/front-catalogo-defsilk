@@ -1,5 +1,6 @@
 "use client";
 
+import { WithHelp } from "../../help";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "react-toastify";
@@ -7,28 +8,14 @@ import { useSettings } from "@/hooks/use-catalog";
 import { useCreateQuoteVersion, useDeleteQuote, useDiscardQuoteDraft, useDuplicateQuote, useQuote } from "@/hooks/use-quotes";
 import { errorMessage } from "@/lib/api";
 import { centsToBrl, formatDate, formatDateTime, formatQuoteNumber, publicQuoteUrl, whatsappShareUrl } from "@/lib/quote";
-import type { QuoteDetail, QuoteEventType, QuoteVersion } from "@/types/api";
+import type { QuoteDetail, QuoteVersion } from "@/types/api";
 import { IconArrowUpRight, IconBack, IconCopy, IconEdit, IconLink, IconPlus, IconTrash, IconWhatsapp } from "../../icons";
 import { PdfActions } from "../../quote/pdf-actions";
 import { QuoteDocument } from "../../quote/quote-document";
 import { ConfirmDialog } from "../dialog";
+import { PageLoader } from "../page-loader";
+import { QuoteHistory, QuoteJourneyCard } from "./quote-history";
 import { DeleteQuoteMessage, RowMenu, StatusBadge, copyQuoteLink } from "./quote-ui";
-
-const EVENT: Record<QuoteEventType, { label: string; dot: string }> = {
-  CREATED: { label: "Criado", dot: "bg-[#8a8a8a]" },
-  UPDATED: { label: "Atualizado", dot: "bg-[#8a8a8a]" },
-  ITEM_ADDED: { label: "Produto adicionado", dot: "bg-[#8a8a8a]" },
-  ITEM_REMOVED: { label: "Produto removido", dot: "bg-[#8a8a8a]" },
-  PUBLISHED: { label: "Publicado", dot: "bg-[#069ed4]" },
-  VIEWED: { label: "Link acessado", dot: "bg-[#a78bfa]" },
-  ACCEPTED: { label: "Aceito", dot: "bg-[#5fa37b]" },
-  REJECTED: { label: "Recusado", dot: "bg-[#d64545]" },
-  EXPIRED: { label: "Expirado", dot: "bg-[#f59e0b]" },
-  VERSION_CREATED: { label: "Nova versão criada", dot: "bg-[#8a8a8a]" },
-  VERSION_PUBLISHED: { label: "Nova versão publicada", dot: "bg-[#069ed4]" },
-  VERSION_DISCARDED: { label: "Rascunho descartado", dot: "bg-[#8a8a8a]" },
-  DUPLICATED: { label: "Duplicado", dot: "bg-[#8a8a8a]" },
-};
 
 const VERSION_STATUS: Record<QuoteVersion["status"], string> = {
   DRAFT: "Rascunho",
@@ -45,7 +32,9 @@ function ShareCard({ quote, storeName }: { quote: QuoteDetail; storeName: string
     <section className="panel">
       <div className="panel-head">
         <div>
-          <h2>Link do cliente</h2>
+          <h2>
+            <WithHelp k="quote.link">Link do cliente</WithHelp>
+          </h2>
           <p>Abre sem login e mostra só este orçamento{active ? ` (versão ${active.version})` : ""}.</p>
         </div>
       </div>
@@ -94,7 +83,9 @@ function TrackingCard({ quote }: { quote: QuoteDetail }) {
   return (
     <section className="panel">
       <div className="panel-head">
-        <h2>Acompanhamento</h2>
+        <h2>
+          <WithHelp k="quote.tracking">Acompanhamento</WithHelp>
+        </h2>
         <StatusBadge status={quote.status} />
       </div>
       <div className="panel-body [display:grid] grid-cols-[minmax(0,1fr)] gap-3 text-[14px]">
@@ -140,13 +131,7 @@ export function QuoteDetails({ quoteId }: { quoteId: string }) {
   const [pending, setPending] = useState<Pending>(null);
 
   if (quote.isPending) {
-    return (
-      <div className="[display:grid] grid-cols-[minmax(0,1fr)] gap-4">
-        <div className="skeleton h-10 w-72" />
-        <div className="skeleton h-40" />
-        <div className="skeleton h-96" />
-      </div>
-    );
+    return <PageLoader label="Abrindo o orçamento" variant="detail" />;
   }
   if (quote.isError) {
     return (
@@ -261,7 +246,9 @@ export function QuoteDetails({ quoteId }: { quoteId: string }) {
           <section className="panel">
             <div className="panel-head">
               <div>
-                <h2>Versões</h2>
+                <h2>
+                  <WithHelp k="quote.versions">Versões</WithHelp>
+                </h2>
                 <p>Versões publicadas nunca são alteradas; cada mudança gera uma nova.</p>
               </div>
             </div>
@@ -316,29 +303,8 @@ export function QuoteDetails({ quoteId }: { quoteId: string }) {
         <aside className="[display:grid] grid-cols-[minmax(0,1fr)] gap-4">
           {data.publicToken ? <ShareCard quote={data} storeName={storeName} /> : null}
           <TrackingCard quote={data} />
-          <section className="panel">
-            <div className="panel-head">
-              <h2>Histórico</h2>
-            </div>
-            <ol className="panel-body m-0 [display:grid] grid-cols-[minmax(0,1fr)] list-none gap-0 max-h-[560px] overflow-y-auto">
-              {data.events.map((event, index) => (
-                <li key={event.id} className="relative [display:grid] grid-cols-[14px_1fr] gap-3 pb-4 last:pb-0">
-                  {index < data.events.length - 1 ? <span className="absolute bottom-0 left-[6px] top-4 w-px bg-(--line)" aria-hidden="true" /> : null}
-                  <span className={`mt-1.5 size-3 rounded-full ${EVENT[event.type].dot}`} aria-hidden="true" />
-                  <div className="min-w-0">
-                    <p className="m-0 text-[13.5px] font-bold">
-                      {EVENT[event.type].label}
-                      {event.version ? <span className="font-normal text-(--muted)"> · v{event.version}</span> : null}
-                    </p>
-                    <p className="m-0 text-[13px] text-(--text-2)">{event.description}</p>
-                    <time className="text-[12px] text-(--muted)" dateTime={event.createdAt}>
-                      {formatDateTime(event.createdAt)}
-                    </time>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </section>
+          <QuoteJourneyCard quoteId={data.id} published={Boolean(data.publicToken)} />
+          <QuoteHistory events={data.events} />
         </aside>
       </div>
 

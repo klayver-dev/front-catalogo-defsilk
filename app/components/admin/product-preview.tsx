@@ -33,7 +33,7 @@ export function ProductPreview({ cover, hasVideo }: { cover?: string; hasVideo: 
             product={{
               name: values.name || "Nome do produto",
               dimension: values.dimension ?? "",
-              images: cover ? [{ id: "cover", url: cover }] : [],
+              images: cover ? [{ id: "cover", url: cover, alt: "" }] : [],
               tiers,
               groups,
               video: hasVideo || null,

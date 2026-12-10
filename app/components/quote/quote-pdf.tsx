@@ -61,11 +61,11 @@ const s = StyleSheet.create({
   sumRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 3 },
   sumLabel: { color: MUTED },
   total: {
-    flexDirection: "row", justifyContent: "space-between", alignItems: "center", backgroundColor: "#000",
-    borderRadius: 6, paddingVertical: 8, paddingHorizontal: 10, marginTop: 6,
+    flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end",
+    borderTopWidth: 1.5, borderTopColor: "#171a18", paddingTop: 7, marginTop: 6,
   },
-  totalLabel: { color: "#fff", fontFamily: "Helvetica-Bold", fontSize: 9, letterSpacing: 1 },
-  totalValue: { color: "#7cc39a", fontFamily: "Helvetica-Bold", fontSize: 15 },
+  totalLabel: { color: "#171a18", fontFamily: "Helvetica-Bold", fontSize: 10 },
+  totalValue: { color: "#171a18", fontFamily: "Helvetica-Bold", fontSize: 16 },
   notes: { marginTop: 18, borderWidth: 1, borderColor: LINE, borderStyle: "dashed", borderRadius: 6, padding: 10 },
   notesTitle: { fontSize: 7.5, color: MUTED, fontFamily: "Helvetica-Bold", letterSpacing: 1, marginBottom: 3 },
   notesText: { fontSize: 9, color: "#3b413e", lineHeight: 1.45 },
@@ -155,7 +155,7 @@ export function QuotePdf({ quote, storeName, logo, images }: Props) {
             </View>
           ) : null}
           <View style={s.total}>
-            <Text style={s.totalLabel}>TOTAL</Text>
+            <Text style={s.totalLabel}>Total</Text>
             <Text style={s.totalValue}>{centsToBrl(quote.totalCents)}</Text>
           </View>
         </View>

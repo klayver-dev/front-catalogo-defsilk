@@ -6,6 +6,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useProduct, useProducts, useSettings } from "@/hooks/use-catalog";
 import { ApiError, errorMessage } from "@/lib/api";
 import { brl, calcPrice, MAX_PHOTOS, placeholderImg, waLink } from "@/lib/catalog";
+import { setPageProduct, track } from "@/lib/tracker";
+import { productPath } from "@/lib/slug";
 import { useCartStore } from "@/store/cart.store";
 import { toast } from "react-toastify";
 import type { Product, ProductGroup } from "@/types/api";
@@ -27,6 +29,16 @@ export function ProductView() {
   useEffect(() => {
     if (product.data && s) document.title = `${product.data.name} — ${s.storeName}`;
   }, [product.data, s]);
+
+  // Visualização do produto: registrada aqui porque o endereço usa o slug e o rastreador precisa do id.
+  const loadedId = product.data?.id;
+  const loadedName = product.data?.name;
+  useEffect(() => {
+    if (!loadedId || !loadedName) return;
+    setPageProduct({ id: loadedId, name: loadedName });
+    if (new URLSearchParams(window.location.search).get("painel") !== "1") track("PRODUCT_VIEW", { productId: loadedId });
+    return () => setPageProduct(null);
+  }, [loadedId, loadedName]);
 
   const notFound = product.error instanceof ApiError && product.error.status === 404;
   const cat = product.data?.category;
@@ -129,6 +141,7 @@ function ProductDetails({ product: p, whatsapp }: { product: Product; whatsapp?:
   function handleAdd() {
     addToCart({ productId: p.id, name: p.name, qty: result.qty, price: result.price, options: selectedLabels, optionIds: selectedIds, image: photos[0] });
     toast.success("Adicionado ao carrinho");
+    track("ADD_TO_CART", { productId: p.id });
   }
 
   return (
@@ -205,7 +218,7 @@ function ProductDetails({ product: p, whatsapp }: { product: Product; whatsapp?:
           </div>
           <div className="grid">
             {related.map(item => (
-              <ProductCard key={item.id} product={item} href={`/produto/${item.id}`} compact />
+              <ProductCard key={item.id} product={item} href={productPath(item)} compact />
             ))}
           </div>
         </section>

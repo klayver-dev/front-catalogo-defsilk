@@ -1,5 +1,5 @@
 import { authRequest } from "@/lib/auth-client";
-import type { AdminCategory, AdminUser, Product, ProductPayload, Settings } from "@/types/api";
+import type { AdminCategory, AdminUser, AnalyticsReport, InterestedVisitorsPage, Product, ProductPayload, QuoteJourney, Redirect, SeoDiagnostics, Settings } from "@/types/api";
 
 export type ProductUpload = {
   payload: ProductPayload;
@@ -39,6 +39,19 @@ export const adminService = {
 
   updateSettings: (settings: Settings) => authRequest<Settings>("/admin/settings", { method: "PUT", json: settings }),
   backup: () => authRequest<unknown>("/admin/backup"),
+
+  analytics: (days: number) => authRequest<AnalyticsReport>(`/admin/analytics?days=${days}`),
+  interestedVisitors: (params: { days: number; page: number; pageSize: number; temperature?: string }) => {
+    const query = new URLSearchParams({ days: String(params.days), page: String(params.page), pageSize: String(params.pageSize) });
+    if (params.temperature) query.set("temperature", params.temperature);
+    return authRequest<InterestedVisitorsPage>(`/admin/analytics/visitors?${query}`);
+  },
+  seoDiagnostics: () => authRequest<SeoDiagnostics>("/admin/seo/diagnostics"),
+  indexNow: () => authRequest<{ submitted: number; status: number }>("/admin/seo/indexnow", { method: "POST" }),
+  redirects: () => authRequest<Redirect[]>("/admin/redirects"),
+  createRedirect: (data: { fromPath: string; toPath: string }) => authRequest<Redirect>("/admin/redirects", { method: "POST", json: data }),
+  deleteRedirect: (id: string) => authRequest<void>(`/admin/redirects/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  quoteJourney: (quoteId: string) => authRequest<QuoteJourney>(`/admin/analytics/quotes/${encodeURIComponent(quoteId)}`),
 
   admins: () => authRequest<AdminUser[]>("/admin/admins"),
   createAdmin: (data: { name: string; email: string; password: string }) =>

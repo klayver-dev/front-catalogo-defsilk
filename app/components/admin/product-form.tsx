@@ -18,6 +18,22 @@ import { IconClose, IconEye } from "../icons";
 import { ProductMediaFields, type FormImage, type FormVideo } from "./product-media-fields";
 import { ProductPreview } from "./product-preview";
 import { GroupsFields, TiersFields } from "./product-pricing-fields";
+import { ProductSeoFields } from "./product-seo-fields";
+import { WithHelp } from "../help";
+import { productPath } from "@/lib/slug";
+
+const EMPTY_SEO = {
+  slug: "",
+  seoTitle: "",
+  seoDescription: "",
+  focusKeyword: "",
+  relatedTerms: "",
+  brand: "",
+  gtin: "",
+  mpn: "",
+  seoIndexable: true,
+  merchantEnabled: false,
+};
 
 const NEW_PRODUCT: Omit<ProductFormInput, "categoryId"> = {
   name: "",
@@ -30,6 +46,7 @@ const NEW_PRODUCT: Omit<ProductFormInput, "categoryId"> = {
     { name: "Papel", options: [{ label: "Papel couchê 250g", extraPrice: 0 }] },
     { name: "Acabamento", options: [{ label: "Verniz total frente", extraPrice: 0 }] },
   ],
+  ...EMPTY_SEO,
 };
 
 function toFormValues(product: Product): ProductFormInput {
@@ -45,12 +62,22 @@ function toFormValues(product: Product): ProductFormInput {
       name: group.name,
       options: group.options.map(({ label, extraPrice }) => ({ label, extraPrice })),
     })),
+    slug: product.slug ?? "",
+    seoTitle: product.seoTitle ?? "",
+    seoDescription: product.seoDescription ?? "",
+    focusKeyword: product.focusKeyword ?? "",
+    relatedTerms: product.relatedTerms ?? "",
+    brand: product.brand ?? "",
+    gtin: product.gtin ?? "",
+    mpn: product.mpn ?? "",
+    seoIndexable: product.seoIndexable ?? true,
+    merchantEnabled: product.merchantEnabled ?? false,
   };
 }
 
 /** Primeira mensagem de erro do formulário (o protótipo avisava com toast). */
 function firstError(errors: FieldErrors<ProductFormInput>): string {
-  const order = ["name", "categoryId", "tiers", "dimension", "leadTime", "description"] as const;
+  const order = ["name", "categoryId", "tiers", "dimension", "leadTime", "description", "slug", "seoTitle", "seoDescription", "gtin"] as const;
   for (const key of order) {
     const error = errors[key] as { message?: string; root?: { message?: string } } | undefined;
     const message = error?.message ?? error?.root?.message;
@@ -92,7 +119,7 @@ export function ProductFormModal({ productId, onClose }: ModalProps) {
           </div>
           <div className="modal-state">
             {loading ? (
-              "Carregando..."
+              <span className="loader-status" role="status"><span className="loader-orb" aria-hidden="true" />Abrindo o produto</span>
             ) : (
               <div>
                 {errorMessage(error, "Não foi possível carregar o produto.")}
@@ -131,7 +158,7 @@ function ProductForm({ product, categories, onClose }: FormProps) {
   const { register, handleSubmit, setError, formState } = form;
 
   const [images, setImages] = useState<FormImage[]>(() =>
-    (product?.images ?? []).map(image => ({ kind: "existing", id: image.id, url: image.url })),
+    (product?.images ?? []).map(image => ({ kind: "existing", id: image.id, url: image.url, alt: image.alt ?? "" })),
   );
   const [video, setVideo] = useState<FormVideo | null>(() =>
     !product?.video
@@ -179,9 +206,10 @@ function ProductForm({ product, categories, onClose }: FormProps) {
   const onValid = async (values: ProductFormOutput) => {
     const files: File[] = [];
     const imageRefs: ProductPayload["images"] = images.map(image => {
-      if (image.kind === "existing") return { source: "existing", id: image.id };
+      const alt = image.alt.trim();
+      if (image.kind === "existing") return { source: "existing", id: image.id, alt };
       files.push(image.file);
-      return { source: "upload", index: files.length - 1 };
+      return { source: "upload", index: files.length - 1, alt };
     });
 
     const videoRef: ProductPayload["video"] =
@@ -203,6 +231,7 @@ function ProductForm({ product, categories, onClose }: FormProps) {
       if (error instanceof ApiError) {
         const issue = error.issues[0];
         if (issue?.path === "name") setError("name", { message: issue.message });
+        if (error.code === "SLUG_TAKEN" || issue?.path === "slug") setError("slug", { message: issue?.message ?? error.message });
       }
       toast.error(errorMessage(error, "Não foi possível salvar o produto"));
     }
@@ -217,7 +246,7 @@ function ProductForm({ product, categories, onClose }: FormProps) {
           <h2>{product ? "Editar produto" : "Novo produto"}</h2>
           <div className="head-actions">
             {product ? (
-              <a className="btn btn-outline btn-sm" href={`/produto/${product.id}`} target="_blank">
+              <a className="btn btn-outline btn-sm" href={productPath(product)} target="_blank">
                 <IconEye />
                 <span className="btn-label">Ver no catálogo</span>
               </a>
@@ -269,11 +298,15 @@ function ProductForm({ product, categories, onClose }: FormProps) {
                     <input className="input" placeholder="Ex.: 8,8 x 4,8cm" {...register("dimension")} />
                   </label>
                   <label className="field">
-                    <span>Prazo de produção</span>
+                    <span>
+                      <WithHelp k="product.leadTime">Prazo de produção</WithHelp>
+                    </span>
                     <input className="input" placeholder="Ex.: 7 a 10 dias úteis" {...register("leadTime")} />
                   </label>
                   <div className="field">
-                    <span>Visível no catálogo</span>
+                    <span>
+                      <WithHelp k="product.visible">Visível no catálogo</WithHelp>
+                    </span>
                     <label className="switch" style={{ height: 42 }}>
                       <input type="checkbox" {...register("active")} />
                       <i />
@@ -290,6 +323,7 @@ function ProductForm({ product, categories, onClose }: FormProps) {
               <ProductMediaFields images={images} onImagesChange={setImages} video={video} onVideoChange={setVideo} disabled={pending} />
               <TiersFields />
               <GroupsFields />
+              <ProductSeoFields imageCount={images.length} imagesWithoutAlt={images.filter(image => !image.alt.trim()).length} />
             </div>
 
             <ProductPreview cover={images[0]?.url} hasVideo={Boolean(video)} />

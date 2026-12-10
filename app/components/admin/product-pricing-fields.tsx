@@ -3,6 +3,7 @@
 import { useFieldArray, useFormContext } from "react-hook-form";
 import type { ProductFormInput } from "@/app/schemas/product-form.schema";
 import { IconPlus, IconTrash } from "../icons";
+import { WithHelp } from "../help";
 
 /** Seção "3. Quantidades e preços". */
 export function TiersFields() {
@@ -19,7 +20,9 @@ export function TiersFields() {
     <section className="panel">
       <div className="panel-head">
         <div>
-          <h2>3. Quantidades e preços</h2>
+          <h2>
+            <WithHelp k="product.tiers">3. Quantidades e preços</WithHelp>
+          </h2>
           <p>Preço do lote para cada quantidade.</p>
         </div>
       </div>
@@ -123,7 +126,9 @@ export function GroupsFields() {
     <section className="panel">
       <div className="panel-head">
         <div>
-          <h2>4. Variações</h2>
+          <h2>
+            <WithHelp k="product.groups">4. Variações</WithHelp>
+          </h2>
           <p>Papel, impressão, acabamento… Com 1 opção aparece fixo; com 2+ vira seleção.</p>
         </div>
       </div>

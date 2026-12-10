@@ -9,6 +9,7 @@ import { brl, coverImage, minPrice, waLink } from "@/lib/catalog";
 import { itemCount, useCartStore } from "@/store/cart.store";
 import type { Settings } from "@/types/api";
 import { IconCart, IconInstagram, IconSearch, IconWhatsapp } from "../icons";
+import { productPath } from "@/lib/slug";
 
 type SearchControl = {
   value: string;
@@ -202,7 +203,7 @@ function SearchModal({
                   {hits.length} {hits.length === 1 ? "produto" : "produtos"}
                 </h6>
                 {hits.slice(0, 6).map(p => (
-                  <Link key={p.id} className="search-hit" href={`/produto/${p.id}`} onClick={onClose}>
+                  <Link key={p.id} className="search-hit" href={productPath(p)} onClick={onClose}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- miniatura do Blob */}
                     <img src={coverImage(p)} alt="" />
                     <div>

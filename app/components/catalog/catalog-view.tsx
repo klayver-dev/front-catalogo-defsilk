@@ -1,10 +1,11 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useCategories, useProducts, useSettings } from "@/hooks/use-catalog";
 import { errorMessage } from "@/lib/api";
 import { waLink } from "@/lib/catalog";
+import { track } from "@/lib/tracker";
 import { CartDrawer } from "./cart-drawer";
 import { CategoryDrawerButton, CategorySidebar, type CategoryCount } from "./category-nav";
 import { HeroBanners } from "./hero-banners";
@@ -12,6 +13,7 @@ import { ProductCard, ProductCardSkeleton } from "./product-card";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 import { WhatsappFab } from "./whatsapp-fab";
+import { productPath } from "@/lib/slug";
 
 const ALL = "all";
 
@@ -24,6 +26,14 @@ export function CatalogView() {
   const settings = useSettings();
   const categories = useCategories();
   const products = useProducts();
+
+  // Pesquisa: registra o termo depois que a pessoa para de digitar (mostra o que os clientes procuram).
+  useEffect(() => {
+    const term = query.trim();
+    if (term.length < 2) return;
+    const timer = window.setTimeout(() => track("SEARCH", { term }), 1200);
+    return () => window.clearTimeout(timer);
+  }, [query]);
 
   const visible = useMemo(() => products.data ?? [], [products.data]);
 
@@ -115,7 +125,7 @@ export function CatalogView() {
                   </button>
                 </div>
               ) : list.length ? (
-                list.map(product => <ProductCard key={product.id} product={product} href={`/produto/${product.id}`} />)
+                list.map(product => <ProductCard key={product.id} product={product} href={productPath(product)} />)
               ) : (
                 <div className="empty" style={{ gridColumn: "1/-1" }}>
                   Nenhum produto encontrado.
